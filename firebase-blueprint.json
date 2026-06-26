@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "Trade": {
+      "title": "TradeLog",
+      "description": "A single backtested or live trade recorded inside the system",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "day": { "type": "string" },
+        "pair": { "type": "string" },
+        "result": { "type": "string" },
+        "outcome": { "type": "string" },
+        "risk": { "type": "number" },
+        "rr": { "type": "number" },
+        "session": { "type": "string" },
+        "strategy": { "type": "string" },
+        "tf": { "type": "string" },
+        "psych": { "type": "string" },
+        "psychNotes": { "type": "string" },
+        "mistake": { "type": "string" },
+        "notes": { "type": "string" },
+        "link": { "type": "string" },
+        "screenshots": { "type": "array" },
+        "tags": { "type": "array" },
+        "confessionText": { "type": "string" },
+        "confessionEmotion": { "type": "string" },
+        "recordedAudioUrl": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["date", "pair", "result", "risk", "rr"]
+    },
+    "DashboardConfig": {
+      "title": "DashboardConfig",
+      "description": "User specific dashboard preferences and goals",
+      "type": "object",
+      "properties": {
+        "weeklyGoal": { "type": "number" },
+        "dailyLossLimit": { "type": "number" },
+        "dailyProfitGoal": { "type": "number" },
+        "dailyGoalPeriod": { "type": "string" },
+        "dailyMaxLossLimitPercent": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "A contact or inquiry message submitted by the user",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "AccessRequest": {
+      "title": "AccessRequest",
+      "description": "An access code or registration request",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string" },
+        "code": { "type": "string" },
+        "otp": { "type": "string" },
+        "otpExpiry": { "type": "string" },
+        "requestedAt": { "type": "string" },
+        "emailVerified": { "type": "boolean" }
+      },
+      "required": ["name", "email"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": "Trade",
+      "description": "User logged trades collection"
+    },
+    "/users/{userId}/config/dashboard": {
+      "schema": "DashboardConfig",
+      "description": "User specific dashboard preferences and statistics"
+    },
+    "/support_messages/{messageId}": {
+      "schema": "SupportMessage",
+      "description": "General user inquiries collection"
+    },
+    "/access_requests/{requestId}": {
+      "schema": "AccessRequest",
+      "description": "Platform sign up and authentication requests"
+    }
+  }
+}

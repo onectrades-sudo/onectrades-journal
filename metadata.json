@@ -1,0 +1,6 @@
+{
+  "name": "OneCtrades",
+  "description": "A dark-themed backtest calculator and trading journal with dashboard analytics, 30-day challenge grid, risk & goal tracking, position size calculations, Pomodoro focus flows, motivational speeches, and support integration.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
