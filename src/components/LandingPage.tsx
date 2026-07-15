@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { BrandLogo } from "./BrandLogo";
+import { motion, AnimatePresence } from "motion/react";
 import { 
   TrendingUp, 
   ArrowRight, 
@@ -18,7 +19,8 @@ import {
   Sparkles,
   ArrowUpRight,
   ArrowDownRight,
-  Play
+  Play,
+  X
 } from "lucide-react";
 
 interface LandingPageProps {
@@ -27,6 +29,7 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onSignIn, onSignUp }: LandingPageProps) {
+  const [activeModal, setActiveModal] = useState<"risk" | "privacy" | null>(null);
   // Live ticker data
   const [tickerPairs, setTickerPairs] = useState([
     { symbol: "XAUUSD", price: "2322.5007", change: "+1.08%", isUp: true },
@@ -736,10 +739,111 @@ export function LandingPage({ onSignIn, onSignUp }: LandingPageProps) {
         <p>© 2026 ONECTRADES. Handcrafted with discipline for retail traders.</p>
 
         <div className="flex gap-6">
-          <button onClick={() => alert("Risk Warning: Retail trading carries a high degree of capital risk. Backtesting is for educational simulation purposes.")} className="hover:text-gray-300 transition-colors cursor-pointer">Risk Disclosure</button>
-          <button onClick={() => alert("Privacy Policy: All psychological log records and simulated grids are stored with fully secure 100% data escrow standards.")} className="hover:text-gray-300 transition-colors cursor-pointer">Privacy Policy</button>
+          <button onClick={() => setActiveModal("risk")} className="hover:text-gray-300 transition-colors cursor-pointer">Risk Disclosure</button>
+          <button onClick={() => setActiveModal("privacy")} className="hover:text-gray-300 transition-colors cursor-pointer">Privacy Policy</button>
         </div>
       </footer>
+
+      {/* ─── MODALS ─── */}
+      <AnimatePresence>
+        {activeModal && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          >
+            {/* Backdrop close click */}
+            <div className="absolute inset-0" onClick={() => setActiveModal(null)} />
+
+            {/* Modal Card */}
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.98, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.98, y: 10 }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
+              className="relative w-full max-w-xl bg-[#0c1017] border border-[#06b6d4]/35 rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(6,182,212,0.15)] z-10 flex flex-col max-h-[85vh]"
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-800 bg-black/30">
+                <div className="flex items-center gap-2">
+                  <BrandLogo className="w-5 h-5" />
+                  <h3 className="text-sm font-bold text-gray-100 uppercase tracking-wider font-sans">
+                    {activeModal === "risk" ? "Risk Disclosure & Warnings" : "Secure Privacy Policy"}
+                  </h3>
+                </div>
+                <button 
+                  onClick={() => setActiveModal(null)}
+                  className="p-1 hover:bg-gray-800 rounded transition-colors text-gray-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Scrollable Content */}
+              <div className="p-6 overflow-y-auto space-y-4 text-xs leading-relaxed text-gray-300 font-sans custom-scrollbar">
+                {activeModal === "risk" ? (
+                  <>
+                    <p className="font-semibold text-rose-400">
+                      IMPORTANT NOTICE: Retail trading carries a very high level of capital risk.
+                    </p>
+                    <p>
+                      OneCTrades is designed strictly as an educational backtesting simulation and professional trading psychology tracker application. All data, simulators, custom indicator calculations, and analytics presented within the suite are intended for historical analysis, performance measurement, and mock trading evaluation only.
+                    </p>
+                    <div className="border-l-2 border-[#1D9E75]/40 pl-3 py-1 bg-black/20 rounded">
+                      <span className="block font-semibold text-gray-100 mb-1">Simulated Performance Metrics</span>
+                      Historical simulation or backtested results do not represent actual live-market trades. Real-world trading outcomes involve external slippages, broker spreads, execution delays, and liquidity issues that cannot be fully replicated in backtesting engines.
+                    </div>
+                    <p>
+                      Leveraged financial instruments such as Forex, CFDs, Commodities, and Cryptocurrencies are extremely volatile. Do not speculate with capital you cannot afford to lose. You are fully responsible for your own trading capital and execution decisions.
+                    </p>
+                    <p>
+                      None of the tools, AI assistants (such as the Gemini Companion), or performance metrics generated by OneCTrades constitute financial advice. Use this cockpit to build discipline, track psychological patterns, and practice professional risk management.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold text-[#1D9E75]">
+                      YOUR PRIVACY IS ENCRYPTED & ESCROWED BY DEFAULT
+                    </p>
+                    <p>
+                      At OneCTrades, we hold user security, system alignment, and trading data confidentiality to the absolute highest architectural standards.
+                    </p>
+                    <div className="border-l-2 border-[#06b6d4]/40 pl-3 py-1 bg-black/20 rounded">
+                      <span className="block font-semibold text-gray-100 mb-1">What We Securely Store:</span>
+                      <ul className="list-disc list-inside space-y-1 text-gray-400">
+                        <li>Your personal psychological logs and discipline journals.</li>
+                        <li>Backtest challenge grids and daily trading audit histories.</li>
+                        <li>Configured calculator profiles and customized settings.</li>
+                      </ul>
+                    </div>
+                    <p>
+                      Your data is encapsulated within your private secure user environment. We do not sell, rent, or disclose any of your performance journals, stats, or logs to third-party institutions.
+                    </p>
+                    <p>
+                      All database integrations are handled securely via isolated Cloud Firestore instances with multi-layer authorization guard rules, preventing unauthorized reading of other traders' historical profiles.
+                    </p>
+                    <p>
+                      By utilizing this backtesting cockpit, you consent to the storage of your local preferences to preserve your workflow persistence across your devices.
+                    </p>
+                  </>
+                )}
+              </div>
+
+              {/* Footer Button */}
+              <div className="flex justify-end px-6 py-4 border-t border-gray-800 bg-black/20">
+                <button
+                  onClick={() => setActiveModal(null)}
+                  className="px-4 py-2 bg-gray-800 hover:bg-gray-700 transition-colors text-white font-semibold text-[11px] rounded uppercase tracking-wider cursor-pointer"
+                >
+                  Close Window
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
     </div>
   );
