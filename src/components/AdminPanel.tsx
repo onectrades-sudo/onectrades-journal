@@ -47,7 +47,7 @@ export function AdminPanel({
   isFreeBacktestUnlocked = false,
   onSetFreeBacktestUnlock
 }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<'requests' | 'support' | 'analytics' | 'config' | 'audit' | 'backtest'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'support' | 'analytics' | 'audit' | 'backtest'>('requests');
   const [allTrades, setAllTrades] = useState<any[]>([]);
   
   // Data State
@@ -521,8 +521,7 @@ export function AdminPanel({
           { id: 'support', label: lang === 'am' ? '💬 የድጋፍ መስጫ' : 'Support Tickets', icon: MessageSquare, count: supportTickets.filter(t=>t.status==='open').length },
           { id: 'audit', label: lang === 'am' ? '🧠 የትሬደርስ ኦዲት ሰሌዳ' : 'Traders Mindset Audits', icon: FileText, count: null },
           { id: 'analytics', label: lang === 'am' ? '📈 የሲስተም አጠቃላይ እይታ' : 'Journal Analytics', icon: Activity, count: null },
-          { id: 'backtest', label: lang === 'am' ? '📊 ነጻ ባክቴስት' : 'Free Backtest Chart', icon: Globe, count: null },
-          { id: 'config', label: lang === 'am' ? '⚙️ ሲስተም ቅንብሮች' : 'SMTP/Systems Setup', icon: Settings, count: null }
+          { id: 'backtest', label: lang === 'am' ? '📊 ነጻ ባክቴስት' : 'Free Backtest Chart', icon: Globe, count: null }
         ].map((tab) => {
           const Icon = tab.icon;
           return (
@@ -1025,67 +1024,7 @@ export function AdminPanel({
         </div>
       )}
 
-      {/* ── TAB CONTENT: CONFIG & EMAILJS ── */}
-      {activeTab === 'config' && !loading && (
-        <div className="bg-gray-950/60 p-6 border border-gray-850 rounded-2xl max-w-2xl space-y-6">
-          <div>
-            <h3 className="text-xs font-black text-orange-400 uppercase tracking-widest flex items-center gap-1">
-              <Sliders className="w-4 h-4" /> SMTP Email Delivery Config
-            </h3>
-            <p className="text-xs text-gray-400 mt-1">
-              Connect your professional EmailJS service template to automate the dispatch of 6-digit OTP codes. Setting this triggers live emails instead of simulated dev logs.
-            </p>
-          </div>
 
-          <div className="space-y-4">
-            <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">EmailJS Service ID</label>
-              <input 
-                type="text"
-                placeholder="service_xxxxx"
-                value={serviceId}
-                onChange={(e) => setServiceId(e.target.value)}
-                className="w-full bg-gray-950 border border-gray-800 focus:border-orange-500 text-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-semibold"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">EmailJS Template ID</label>
-              <input 
-                type="text"
-                placeholder="template_xxxxx"
-                value={templateId}
-                onChange={(e) => setTemplateId(e.target.value)}
-                className="w-full bg-gray-950 border border-gray-800 focus:border-orange-500 text-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-semibold"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">EmailJS Public Key</label>
-              <input 
-                type="text"
-                placeholder="public_xxxxx"
-                value={pubKey}
-                onChange={(e) => setPubKey(e.target.value)}
-                className="w-full bg-gray-950 border border-gray-800 focus:border-orange-500 text-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-semibold"
-              />
-            </div>
-
-            {configSuccess && (
-              <p className="text-xs text-emerald-400 font-bold animate-pulse">
-                ✅ Credentials bound and persisted successfully! Live gateway active.
-              </p>
-            )}
-
-            <button 
-              onClick={handleSaveConfig}
-              className="w-full py-4 bg-orange-500 text-gray-950 font-black text-xs rounded-xl hover:bg-orange-400 transition-all flex items-center justify-center gap-1 shadow-md shadow-orange-500/10 cursor-pointer"
-            >
-              💾 Save & Bind Credentials
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* ── TAB CONTENT: FREE BACKTEST CHART ADMINISTRATION ── */}
       {activeTab === 'backtest' && !loading && (
