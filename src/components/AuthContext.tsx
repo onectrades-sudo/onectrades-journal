@@ -59,21 +59,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (e) {
         console.error("[AuthContext] Error parsing saved profile:", e);
       }
-    } else if (!explicitlyLoggedOut) {
-      // Auto-login Default Mock User A if no active session exists to prevent blank/locked states
-      const defaultEmail = "onectrades@gmail.com";
-      const defaultUid = defaultEmail.toLowerCase().replace(/[^a-zA-Z0-9_.-]/g, "_");
-      targetUser = {
-        uid: defaultUid,
-        email: defaultEmail,
-        displayName: "ONEC TRADES"
-      };
-      targetEmail = defaultEmail.toLowerCase();
-      
-      const defaultProfile = { email: defaultEmail, name: "ONEC TRADES" };
-      localStorage.setItem('oct-profile', JSON.stringify(defaultProfile));
-      localStorage.setItem('oct-session', 'active');
-      localStorage.setItem('oct-session-expiry', (Date.now() + 1000 * 60 * 60 * 24).toString());
     }
 
     activeEmailRef.current = targetEmail || null;
