@@ -311,9 +311,19 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
   const sendEmailOtp = async (toEmail: string, toName: string, otpCode: string, subjectLine?: string) => {
     // Check if EmailJS credentials exist/active in environment variables or localStorage
     const metaEnv = (import.meta as any).env || {};
-    const serviceId = metaEnv.VITE_EMAILJS_SERVICE_ID || localStorage.getItem('emailjs-service-id') || 'YOUR_SERVICE_ID';
-    const templateId = metaEnv.VITE_EMAILJS_TEMPLATE_ID || localStorage.getItem('emailjs-template-id') || 'otp_template';
-    const publicKey = metaEnv.VITE_EMAILJS_PUBLIC_KEY || localStorage.getItem('emailjs-public-key') || 'YOUR_PUBLIC_KEY';
+    let serviceId = metaEnv.VITE_EMAILJS_SERVICE_ID || localStorage.getItem('emailjs-service-id');
+    let templateId = metaEnv.VITE_EMAILJS_TEMPLATE_ID || localStorage.getItem('emailjs-template-id');
+    let publicKey = metaEnv.VITE_EMAILJS_PUBLIC_KEY || localStorage.getItem('emailjs-public-key');
+
+    const isInvalid = (val: string | null | undefined) => {
+      if (!val) return true;
+      const t = val.trim();
+      return t === '' || t === 'YOUR_SERVICE_ID' || t === 'YOUR_PUBLIC_KEY' || t === 'YOUR_TEMPLATE_ID' || t === 'otp_template';
+    };
+
+    if (isInvalid(serviceId)) serviceId = 'service_onectrades';
+    if (isInvalid(templateId)) templateId = 'template_2yfn04e';
+    if (isInvalid(publicKey)) publicKey = 'ftxJ8AK7WgDPuNuPt';
 
     if (
       !serviceId || 
@@ -331,11 +341,16 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
       emailjs.init({ publicKey });
       await emailjs.send(serviceId, templateId, {
         email: toEmail,
+        to_email: toEmail,
+        to_name: toName,
+        name: toName,
         passcode: otpCode,
+        otp_code: otpCode,
+        code: otpCode,
         subject: subjectLine || 'Your oneCtradeS Verification Code'
       });
       return { ok: true };
-    } catch (err) {
+    } catch (err: any) {
       console.error('EmailJS Delivery Error: ', err);
       return { ok: false, error: err };
     }
@@ -544,6 +559,9 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
       if (mailRes.skipped) {
         setOtpDigits(otp.split(''));
         setAccessError('⚠️ EmailJS is not configured. The security OTP verification code has been auto-filled for easy testing.');
+      } else if (!mailRes.ok) {
+        setOtpDigits(otp.split(''));
+        setAccessError(`⚠️ Email delivery failed: ${String((mailRes as any).error?.text || (mailRes as any).error || 'Unknown error')}. Code auto-filled.`);
       } else {
         setOtpDigits(['', '', '', '', '', '']);
       }
@@ -592,6 +610,9 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
       if (mailRes.skipped) {
         setOtpDigits(otp.split(''));
         setAccessError('⚠️ EmailJS is not configured. Fresh verification code has been auto-filled.');
+      } else if (!mailRes.ok) {
+        setOtpDigits(otp.split(''));
+        setAccessError(`⚠️ Email delivery failed: ${String((mailRes as any).error?.text || (mailRes as any).error || 'Unknown error')}. Code auto-filled.`);
       } else {
         setOtpDigits(['', '', '', '', '', '']);
         setAccessError('✅ Fresh 6-digit code has been delivered.');
@@ -959,6 +980,9 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
     if (sent.skipped) {
       setResetOtpDigits(otp.split(''));
       setForgotError('⚠️ EmailJS sandbox bypass active. The reset code has been pre-filled for convenience.');
+    } else if (!sent.ok) {
+      setResetOtpDigits(otp.split(''));
+      setForgotError(`⚠️ Email delivery failed: ${String((sent as any).error?.text || (sent as any).error || 'Unknown error')}. Pre-filled code.`);
     } else {
       setResetOtpDigits(['', '', '', '', '', '']);
       setForgotError('✅ OTP sent successfully. Please check your inbox.');
