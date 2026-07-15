@@ -1832,6 +1832,11 @@ Provide a percentage rating of confluence alignment (e.g. 85%) and a definitive 
 
   // Automatic DOM-level translate hook or observer for all supported languages (including English to restore original values)
   useEffect(() => {
+    if (lang === "en") {
+      // English is the native development language. No observer is needed.
+      return;
+    }
+
     const translateNode = (node: Node) => {
       if (node.nodeType === Node.TEXT_NODE) {
         const val = node.nodeValue || "";
@@ -1844,6 +1849,10 @@ Provide a percentage rating of confluence alignment (e.g. 85%) and a definitive 
         }
       } else if (node.nodeType === Node.ELEMENT_NODE) {
         const el = node as Element;
+        const tag = el.tagName?.toLowerCase();
+        if (tag === "script" || tag === "style" || tag === "svg" || tag === "canvas" || tag === "input" || tag === "textarea" || tag === "iframe") {
+          return;
+        }
         const placeholder = el.getAttribute("placeholder");
         if (placeholder) {
           const match = DICTIONARY[placeholder.trim()];

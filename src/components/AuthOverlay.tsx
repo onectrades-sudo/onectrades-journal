@@ -1029,25 +1029,25 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
 
   return (
     <motion.div 
-      initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-      animate={{ opacity: 1, backdropFilter: 'blur(3px)' }}
-      exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 bg-[#020406]/25 z-50 flex items-center justify-center p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
+      className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
     >
       {/* Backdrop Close Click */}
       <div className="absolute inset-0 cursor-default" onClick={onClose} />
 
       {/* Centered Modal Card with Neon Mint/Watery Highlight Border */}
       <motion.div 
-        initial={{ opacity: 0, scale: 0.92, y: 24, filter: "blur(8px)" }}
-        animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-        exit={{ opacity: 0, scale: 0.92, y: 24, filter: "blur(8px)" }}
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.98 }}
         transition={{ 
-          duration: 0.7, 
-          ease: [0.16, 1, 0.3, 1]
+          duration: 0.15, 
+          ease: 'easeOut'
         }}
-        className="relative w-full max-w-[800px] h-auto md:h-[500px] bg-[#0c1017]/80 backdrop-blur-md border border-[#06b6d4]/35 rounded-[20px] flex flex-col md:flex-row overflow-hidden shadow-[0_0_50px_rgba(6,182,212,0.18)] z-10 select-none"
+        className="relative w-full max-w-[800px] h-auto md:h-[500px] bg-[#0c1017] border border-[#06b6d4]/35 rounded-[20px] flex flex-col md:flex-row overflow-hidden shadow-[0_0_50px_rgba(6,182,212,0.18)] z-10 select-none"
       >
         
         {/* Close Button on the Card */}
@@ -1083,7 +1083,7 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
           {/* Centered Logo Block and text */}
           <div className="relative z-10 flex flex-col items-center justify-center space-y-5 text-center">
             {/* Logo Group */}
-            <div className="flex items-center gap-3.5 bg-black/45 border border-gray-800/70 px-5 py-3 rounded-2xl shadow-xl shadow-black/30 backdrop-blur-md">
+            <div className="flex items-center gap-3.5 bg-black/60 border border-gray-800/70 px-5 py-3 rounded-2xl shadow-xl shadow-black/30">
               <BrandLogo className="w-10 h-10" />
               <div className="text-left leading-none">
                 <span className="font-sans font-black text-xl tracking-tight text-white">OneC<span className="text-[#1D9E75]">Trades</span></span>
@@ -1137,10 +1137,10 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
             {view === 'access' && (
               <motion.div
                 key="access"
-                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: 0.97, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.03, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
                 className="space-y-4"
               >
                 {activeAccessTab === 'request' ? (
@@ -1270,10 +1270,10 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
             {view === 'otp' && (
               <motion.div
                 key="otp"
-                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: 0.97, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.03, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
                 className="space-y-4 text-center"
               >
                 <h2 className="text-base font-bold text-gray-100">Verify Your Email</h2>
@@ -1334,10 +1334,10 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
             {view === 'pending' && (
               <motion.div
                 key="pending"
-                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: 0.97, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.03, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
                 className="space-y-4 text-center"
               >
                 <div className="w-12 h-12 rounded bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center text-2xl mx-auto mb-2 animate-pulse">
@@ -1366,10 +1366,10 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
             {view === 'setup' && (
               <motion.div
                 key="setup"
-                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: 0.97, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.03, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
                 className="space-y-3 max-h-[400px] overflow-y-auto pr-1"
               >
                 <h2 className="text-base font-bold text-center text-gray-100 mb-2">Set Up Trader Profile</h2>
@@ -1453,10 +1453,10 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
             {view === 'login' && (
               <motion.div
                 key="login"
-                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: 0.97, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.03, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
                 className="space-y-4"
               >
                 {/* Email/Username Field with user outline icon inside */}
@@ -1521,10 +1521,10 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
             {view === 'forgot' && (
               <motion.div
                 key="forgot"
-                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: 0.97, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.03, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
                 className="space-y-4"
               >
                 <h2 className="text-base font-bold text-center text-gray-100">Reset Password</h2>
@@ -1563,10 +1563,10 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
             {view === 'reset-otp' && (
               <motion.div
                 key="reset-otp"
-                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: 0.97, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.03, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
                 className="space-y-4 text-center"
               >
                 <h2 className="text-base font-bold text-gray-100">Verify Reset Code</h2>
@@ -1603,10 +1603,10 @@ export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose
             {view === 'new-pwd' && (
               <motion.div
                 key="new-pwd"
-                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
-                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, scale: 0.97, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 1.03, y: -6 }}
+                transition={{ duration: 0.25, ease: 'easeInOut' }}
                 className="space-y-4"
               >
                 <h2 className="text-base font-bold text-center text-gray-100">Create New Password</h2>
