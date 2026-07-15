@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ReceiptZoomModal } from './ReceiptZoomModal';
 import { 
   UserCheck, 
   X, 
@@ -26,6 +27,7 @@ import {
   updateDoc, 
   deleteDoc, 
   addDoc, 
+  setDoc,
   query, 
   orderBy, 
   where, 
@@ -35,10 +37,17 @@ import {
 interface AdminPanelProps {
   db: any;
   lang: string;
+  isFreeBacktestUnlocked?: boolean;
+  onSetFreeBacktestUnlock?: (unlocked: boolean) => Promise<void> | void;
 }
 
-export function AdminPanel({ db, lang }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<'requests' | 'support' | 'analytics' | 'config' | 'audit'>('requests');
+export function AdminPanel({ 
+  db, 
+  lang,
+  isFreeBacktestUnlocked = false,
+  onSetFreeBacktestUnlock
+}: AdminPanelProps) {
+  const [activeTab, setActiveTab] = useState<'requests' | 'support' | 'analytics' | 'config' | 'audit' | 'backtest'>('requests');
   const [allTrades, setAllTrades] = useState<any[]>([]);
   
   // Data State
@@ -66,6 +75,9 @@ export function AdminPanel({ db, lang }: AdminPanelProps) {
   const [newReqPhone, setNewReqPhone] = useState('');
   const [newReqReason, setNewReqReason] = useState('forex trading');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [backtestSearch, setBacktestSearch] = useState('');
+  const [expandedReceiptId, setExpandedReceiptId] = useState<string | null>(null);
+  const [zoomImageSrc, setZoomImageSrc] = useState<string | null>(null);
 
   // EmailJS Storage Credentials
   const [serviceId, setServiceId] = useState(() => localStorage.getItem('emailjs-service-id') || '');
@@ -184,6 +196,78 @@ export function AdminPanel({ db, lang }: AdminPanelProps) {
   useEffect(() => {
     fetchData();
   }, [db]);
+
+  // Toggle User Backtest Access status (Admin control specifically for users who paid)
+  const handleToggleUserBacktestAccess = async (req: any) => {
+    if (!db) return;
+    try {
+      const nextVal = !req.isFreeBacktestUnlocked;
+      
+      const updateData: any = {
+        isFreeBacktestUnlocked: nextVal
+      };
+      if (nextVal) {
+        updateData.backtestRequestStatus = 'approved';
+      } else {
+        updateData.backtestRequestStatus = 'none';
+        updateData.backtestUnlockRequested = false;
+        updateData.backtestReceiptUrl = '';
+      }
+
+      // 1. Update the access_requests collection
+      await updateDoc(doc(db, 'access_requests', req.id), updateData);
+
+      // 2. Update the users/{userId}/config/dashboard collection
+      if (req.email) {
+        const userSlug = req.email.toLowerCase().replace(/[^a-zA-Z0-9_.-]/g, "_");
+        await setDoc(
+          doc(db, 'users', userSlug, 'config', 'dashboard'),
+          { isFreeBacktestUnlocked: nextVal },
+          { merge: true }
+        );
+      }
+
+      // 3. Update local state in AdminPanel
+      setRequests(prev => prev.map(r => r.id === req.id ? { ...r, ...updateData } : r));
+
+      // 4. Send elegant Telegram alert
+      const token = '8774554933:AAFKuoXBgfUjR6mOhtoZTGyUUY_z-r9zXmg';
+      const chatId = '1008449162';
+      const statusText = nextVal ? '🔓 <b>Free Backtest Chart Unlocked (Paid)</b>' : '🔒 <b>Free Backtest Chart Locked (Free Tier)</b>';
+      const tgText = `${statusText}\n\n👤 <b>Name:</b> ${req.name}\n📧 <b>Email:</b> ${req.email}\n💳 <b>Tier Status:</b> ${nextVal ? 'Premium Paid Access Activated' : 'Standard Free Tier Restored'}`;
+      fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: tgText, parse_mode: 'HTML' })
+      }).catch(() => {});
+
+    } catch (e: any) {
+      alert(`Error toggling user backtest access: ${e.message}`);
+    }
+  };
+
+  // Reject a student backtest unlock request (Admin control)
+  const handleRejectUserBacktestRequest = async (req: any) => {
+    if (!db) return;
+    try {
+      await updateDoc(doc(db, 'access_requests', req.id), {
+        backtestUnlockRequested: false,
+        backtestRequestStatus: 'rejected',
+        backtestReceiptUrl: ''
+      });
+
+      setRequests(prev => prev.map(r => r.id === req.id ? { 
+        ...r, 
+        backtestUnlockRequested: false, 
+        backtestRequestStatus: 'rejected',
+        backtestReceiptUrl: '' 
+      } : r));
+
+      setExpandedReceiptId(null);
+    } catch (e: any) {
+      alert(`Error rejecting backtest request: ${e.message}`);
+    }
+  };
 
   // Approve Access Request Function
   const handleApproveRequest = async (id: string, name: string) => {
@@ -437,6 +521,7 @@ export function AdminPanel({ db, lang }: AdminPanelProps) {
           { id: 'support', label: lang === 'am' ? '💬 የድጋፍ መስጫ' : 'Support Tickets', icon: MessageSquare, count: supportTickets.filter(t=>t.status==='open').length },
           { id: 'audit', label: lang === 'am' ? '🧠 የትሬደርስ ኦዲት ሰሌዳ' : 'Traders Mindset Audits', icon: FileText, count: null },
           { id: 'analytics', label: lang === 'am' ? '📈 የሲስተም አጠቃላይ እይታ' : 'Journal Analytics', icon: Activity, count: null },
+          { id: 'backtest', label: lang === 'am' ? '📊 ነጻ ባክቴስት' : 'Free Backtest Chart', icon: Globe, count: null },
           { id: 'config', label: lang === 'am' ? '⚙️ ሲስተም ቅንብሮች' : 'SMTP/Systems Setup', icon: Settings, count: null }
         ].map((tab) => {
           const Icon = tab.icon;
@@ -560,9 +645,38 @@ export function AdminPanel({ db, lang }: AdminPanelProps) {
                         </div>
                       )}
                       {isApproved && (
-                        <div className="flex justify-between bg-emerald-500/5 p-2 rounded border border-emerald-500/10">
-                          <span className="text-emerald-400 font-bold">Assigned Passcode:</span>
-                          <span className="font-mono font-black text-emerald-400 tracking-wider bg-emerald-500/10 px-2 rounded">{req.code}</span>
+                        <div className="space-y-2">
+                          <div className="flex justify-between bg-emerald-500/5 p-2 rounded border border-emerald-500/10">
+                            <span className="text-emerald-400 font-bold">{lang === 'am' ? 'የተሰጠ ኮድ (Passcode):' : 'Assigned Passcode:'}</span>
+                            <span className="font-mono font-black text-emerald-400 tracking-wider bg-emerald-500/10 px-2 rounded">{req.code}</span>
+                          </div>
+                          
+                          <div className="flex justify-between items-center bg-gray-900/60 p-2.5 rounded-xl border border-gray-850">
+                            <div className="flex flex-col text-left">
+                              <span className="text-[11px] font-bold text-gray-300">📊 {lang === 'am' ? 'የባክቴስት ቻርት ፍቃድ' : 'Backtest Chart Access'}</span>
+                              <span className="text-[9px] text-gray-500">{lang === 'am' ? 'ክፍያ የፈጸሙ ሰዎችን መክፈቻ' : 'Individual paid status'}</span>
+                            </div>
+                            <button
+                              onClick={() => handleToggleUserBacktestAccess(req)}
+                              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all duration-300 flex items-center gap-1.5 ${
+                                req.isFreeBacktestUnlocked 
+                                  ? 'bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-400 hover:bg-fuchsia-500/25 shadow-sm shadow-fuchsia-500/5' 
+                                  : 'bg-gray-800 border border-gray-750 text-gray-400 hover:text-white hover:bg-gray-750'
+                              }`}
+                            >
+                              {req.isFreeBacktestUnlocked ? (
+                                <>
+                                  <span className="w-1.5 h-1.5 bg-fuchsia-400 rounded-full animate-ping" />
+                                  🔓 {lang === 'am' ? 'የተከፈተ (Paid)' : 'Unlocked (Paid)'}
+                                </>
+                              ) : (
+                                <>
+                                  <span className="w-1.5 h-1.5 bg-gray-500 rounded-full" />
+                                  🔒 {lang === 'am' ? 'የተቆለፈ (Free)' : 'Locked (Free)'}
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -656,7 +770,7 @@ export function AdminPanel({ db, lang }: AdminPanelProps) {
                     {t.reply && (
                       <div className="bg-emerald-500/5 p-4 rounded-xl border border-emerald-500/10 text-xs leading-relaxed mb-4">
                         <p className="text-emerald-400 font-black mb-1 flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Christian Admin Response:
+                          <CheckCircle2 className="w-3.5 h-3.5" /> ONECTRADES SUPPORT Response:
                         </p>
                         <p className="text-gray-300 italic">{t.reply}</p>
                       </div>
@@ -973,6 +1087,232 @@ export function AdminPanel({ db, lang }: AdminPanelProps) {
         </div>
       )}
 
+      {/* ── TAB CONTENT: FREE BACKTEST CHART ADMINISTRATION ── */}
+      {activeTab === 'backtest' && !loading && (
+        <div className="space-y-6 max-w-4xl animate-fadeIn">
+          
+          {/* Global Toggle Header and Card */}
+          <div className="bg-gray-950/60 p-6 border border-gray-850 rounded-2xl space-y-6">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-500 animate-pulse" />
+                <h3 className="text-xs font-black text-fuchsia-400 uppercase tracking-widest flex items-center gap-1">
+                  📊 Global Free Backtest Chart Gateway
+                </h3>
+              </div>
+              <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+                {lang === 'am' 
+                  ? 'ለሁሉም ተጠቃሚዎች በአንዴ የባክቴስት ቻርቱን መክፈት ወይም መቆለፍ ይችላሉ።' 
+                  : 'Manage the global gate for the TradingView Replay Arena. Bypasses or restores payments instantly.'}
+              </p>
+            </div>
+
+            {/* Big Action Buttons */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <button
+                onClick={() => onSetFreeBacktestUnlock?.(true)}
+                className={`flex flex-col items-center justify-center p-6 rounded-xl border text-center transition-all cursor-pointer ${
+                  isFreeBacktestUnlocked
+                    ? 'bg-emerald-500/10 border-emerald-500 text-emerald-400 shadow-lg shadow-emerald-500/5'
+                    : 'bg-gray-900/40 border-gray-850 text-gray-500 hover:text-emerald-400 hover:border-emerald-500/40'
+                }`}
+              >
+                <span className="text-3xl mb-2">🔓</span>
+                <span className="text-sm font-black uppercase tracking-wider">{lang === 'am' ? 'ሁሉም እንዲጠቀም ፍቀድ (Unlock Globally)' : 'Unlock Globally'}</span>
+                <span className="text-[10px] text-gray-500 mt-1">
+                  {lang === 'am' ? 'ለሁሉም ተማሪዎች ቻርቱን ክፍት ያደርገዋል' : 'Removes payment gates for all standard users'}
+                </span>
+                {isFreeBacktestUnlocked && (
+                  <span className="mt-2 bg-emerald-500 text-gray-950 font-mono font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-widest animate-pulse">
+                    {lang === 'am' ? 'አሁን ክፍት ነው' : 'ACTIVE'}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => onSetFreeBacktestUnlock?.(false)}
+                className={`flex flex-col items-center justify-center p-6 rounded-xl border text-center transition-all cursor-pointer ${
+                  !isFreeBacktestUnlocked
+                    ? 'bg-rose-500/10 border-rose-500 text-rose-450 shadow-lg shadow-rose-500/5'
+                    : 'bg-gray-900/40 border-gray-850 text-gray-500 hover:text-rose-400 hover:border-rose-500/40'
+                }`}
+              >
+                <span className="text-3xl mb-2">🔒</span>
+                <span className="text-sm font-black uppercase tracking-wider">{lang === 'am' ? 'ለሁሉም መልሰህ ቆልፍ (Lock Globally)' : 'Lock Globally'}</span>
+                <span className="text-[10px] text-gray-500 mt-1">
+                  {lang === 'am' ? 'አካውንታቸውን ያስከፈቱ ብቻ እንዲጠቀሙ ያደርጋል' : 'Restores paywalls; only paid users retain access'}
+                </span>
+                {!isFreeBacktestUnlocked && (
+                  <span className="mt-2 bg-rose-500 text-white font-mono font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-widest animate-pulse">
+                    {lang === 'am' ? 'አሁን ተቆልፏል' : 'ACTIVE'}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Individual User Locks and Unlocks */}
+          <div className="bg-gray-950/60 p-6 border border-gray-850 rounded-2xl space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-xs font-black text-amber-400 uppercase tracking-widest flex items-center gap-1">
+                  👥 Individual Student Backtest Control
+                </h3>
+                <p className="text-xs text-gray-400 mt-1">
+                  {lang === 'am' 
+                    ? 'ለእያንዳንዱ ተማሪ ለብቻው የባክቴስት ቻርት ፍቃድ መክፈት ወይም መቆለፍ ይችላሉ።' 
+                    : 'Grant or revoke personalized backtesting privileges for registered email slots.'}
+                </p>
+              </div>
+
+              {/* Search Box */}
+              <div className="w-full sm:w-64">
+                <input
+                  type="text"
+                  placeholder={lang === 'am' ? 'በስም ወይም በኢሜይል ፈልግ...' : 'Search by name/email...'}
+                  value={backtestSearch}
+                  onChange={(e) => setBacktestSearch(e.target.value)}
+                  className="w-full bg-gray-950 border border-gray-850 text-xs px-3.5 py-2.5 rounded-xl outline-none focus:border-amber-500 text-gray-200"
+                />
+              </div>
+            </div>
+
+            {/* List of Users */}
+            <div className="space-y-3">
+              {requests
+                .filter(r => r.status === 'approved')
+                .filter(r => {
+                  if (!backtestSearch) return true;
+                  const term = backtestSearch.toLowerCase();
+                  return (
+                    (r.name && r.name.toLowerCase().includes(term)) ||
+                    (r.email && r.email.toLowerCase().includes(term))
+                  );
+                })
+                .map((req) => {
+                  return (
+                    <div key={req.id} className="bg-gray-900/30 p-4 border border-gray-850 rounded-xl hover:border-gray-800 transition-all space-y-3">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="text-xs font-black text-white">{req.name}</h4>
+                            <span className="font-mono text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/10 px-1.5 py-0.5 rounded">
+                              {req.code}
+                            </span>
+                            {req.backtestUnlockRequested && req.backtestRequestStatus === 'pending' && (
+                              <span className="font-mono text-[9px] bg-amber-500/15 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded animate-pulse">
+                                ⏱️ PENDING REQUEST / ክፍያ አረጋግጥ
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-gray-400 font-mono">{req.email}</p>
+                        </div>
+
+                        {/* Separate Unlock & Lock Buttons for Individual User */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {req.backtestReceiptUrl && (
+                            <button
+                              onClick={() => setExpandedReceiptId(prev => prev === req.id ? null : req.id)}
+                              className="flex items-center gap-1 px-3 py-2 bg-gray-950 hover:bg-gray-900 text-[10px] font-black tracking-wider uppercase text-gray-300 border border-gray-800 rounded-lg cursor-pointer transition-all"
+                            >
+                              🔍 {expandedReceiptId === req.id 
+                                ? (lang === 'am' ? 'ሪሲት ዝጋ' : 'Hide Receipt') 
+                                : (lang === 'am' ? 'ሪሲት እይ' : 'View Receipt')}
+                            </button>
+                          )}
+
+                          <button
+                            onClick={async () => {
+                              if (!req.isFreeBacktestUnlocked) {
+                                await handleToggleUserBacktestAccess(req);
+                              }
+                            }}
+                            className={`flex items-center gap-1 px-3 py-2 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                              req.isFreeBacktestUnlocked
+                                ? "bg-fuchsia-500 text-white border-fuchsia-400 shadow-md shadow-fuchsia-500/10"
+                                : "bg-transparent text-fuchsia-400 border-gray-800 hover:bg-fuchsia-500/5 hover:text-fuchsia-300"
+                            }`}
+                          >
+                            <span>🔓 {lang === 'am' ? 'ክፍት አድርግ' : 'Unlock User'}</span>
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (req.isFreeBacktestUnlocked) {
+                                await handleToggleUserBacktestAccess(req);
+                              }
+                            }}
+                            className={`flex items-center gap-1 px-3 py-2 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                              !req.isFreeBacktestUnlocked
+                                ? "bg-gray-850 text-gray-400 border-gray-800"
+                                : "bg-transparent text-gray-500 border-gray-800 hover:bg-rose-500/5 hover:text-rose-450 hover:border-rose-500/30"
+                            }`}
+                          >
+                            <span>🔒 {lang === 'am' ? 'ቆልፍ' : 'Lock User'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Expanded Receipt Viewer & Review Controls */}
+                      {expandedReceiptId === req.id && req.backtestReceiptUrl && (
+                        <div className="bg-gray-950/80 p-4 border border-gray-850 rounded-xl space-y-3 animate-fadeIn">
+                          <p className="text-[10px] font-mono font-black uppercase text-gray-400 tracking-widest">
+                            💳 {lang === 'am' ? 'የተማሪው የክፍያ ሪሲት Screenshot:' : 'Student Payment Receipt Screenshot:'}
+                          </p>
+                          <div 
+                            onClick={() => setZoomImageSrc(req.backtestReceiptUrl)}
+                            className="relative rounded-lg border border-gray-805 overflow-hidden bg-gray-900 p-1 max-w-sm cursor-zoom-in group hover:border-fuchsia-500/50 transition-colors"
+                          >
+                            <img 
+                              src={req.backtestReceiptUrl} 
+                              alt="Student Receipt" 
+                              className="w-full h-64 object-contain rounded group-hover:scale-[1.02] transition-transform duration-300"
+                              referrerPolicy="no-referrer"
+                            />
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <span className="bg-gray-950/80 text-[10px] font-mono font-black text-fuchsia-400 uppercase tracking-widest px-2.5 py-1 rounded-lg border border-fuchsia-500/20">
+                                🔍 {lang === 'am' ? 'ለማጉላት ይጫኑ' : 'Click to Zoom / Open'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={async () => {
+                                if (!req.isFreeBacktestUnlocked) {
+                                  await handleToggleUserBacktestAccess(req);
+                                }
+                                setExpandedReceiptId(null);
+                              }}
+                              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer flex items-center gap-1"
+                            >
+                              <span>✔️</span>
+                              <span>{lang === 'am' ? 'አረጋግጥና አካውንቱን ክፈት' : 'Approve & Unlock'}</span>
+                            </button>
+                            <button
+                              onClick={async () => {
+                                await handleRejectUserBacktestRequest(req);
+                              }}
+                              className="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer flex items-center gap-1"
+                            >
+                              <span>❌</span>
+                              <span>{lang === 'am' ? 'እምቢ በል / አስወግድ' : 'Reject & Reset'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+              {requests.filter(r => r.status === 'approved').length === 0 && (
+                <div className="text-center py-6 text-xs text-gray-500 italic">
+                  {lang === 'am' ? 'ምንም የጸደቁ ተማሪዎች አልተገኙም።' : 'No approved students found in database.'}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── MODAL: MANUAL PASSCODE CREATION ── */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -1046,6 +1386,13 @@ export function AdminPanel({ db, lang }: AdminPanelProps) {
           </div>
         </div>
       )}
+
+      <ReceiptZoomModal 
+        isOpen={!!zoomImageSrc}
+        imageSrc={zoomImageSrc || ''}
+        onClose={() => setZoomImageSrc(null)}
+        lang={lang}
+      />
 
     </div>
   );

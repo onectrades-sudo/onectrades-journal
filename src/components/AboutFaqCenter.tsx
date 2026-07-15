@@ -1,9 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { 
-  BookOpen, Shield, HelpCircle, Server, Code, TrendingUp, Lock, RefreshCw, 
-  Layers, Award, Percent, Terminal, Heart, Sparkles, MessageSquare, 
-  ChevronDown, ChevronUp, Check, Globe, Send, User, Brain, Star, Search, DollarSign, Clock, Filter
+  BookOpen, HelpCircle, Award, Sparkles, MessageSquare, 
+  ChevronDown, ChevronUp, Send, User, Brain, Star, Search, DollarSign, Filter,
+  Clock, Percent, Terminal, Server, TrendingUp, Shield, RefreshCw, Lock
 } from 'lucide-react';
 
 interface AboutFaqCenterProps {
@@ -27,144 +26,7 @@ export const AboutFaqCenter: React.FC<AboutFaqCenterProps> = ({
   const [faqCategory, setFaqCategory] = useState<'all' | 'general' | 'risk' | 'ai' | 'technical'>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
-  const [certName, setCertName] = useState('ONECTRADES Graduate');
-  const [certTrack, setCertTrack] = useState('ELITE FUNDED LEVEL DISCIPLINE');
-  const [isGenerating, setIsGenerating] = useState(false);
 
-  const handleDownloadCertificate = () => {
-    setIsGenerating(true);
-    setTimeout(() => {
-      const certCanvas = document.createElement('canvas');
-      certCanvas.width = 1000;
-      certCanvas.height = 700;
-      const ctx = certCanvas.getContext('2d');
-      if (!ctx) {
-        setIsGenerating(false);
-        return;
-      }
-
-      // Fill dark theme container border
-      ctx.fillStyle = '#0b0f19'; // Midnight navy
-      ctx.fillRect(0, 0, 1000, 700);
-
-      // Luxury gold border line
-      ctx.strokeStyle = '#c5a880';
-      ctx.lineWidth = 14;
-      ctx.strokeRect(20, 20, 960, 660);
-
-      ctx.strokeStyle = '#8a6f44';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(35, 35, 930, 630);
-
-      // Golden decorative corner squares
-      ctx.fillStyle = '#c5a880';
-      ctx.fillRect(45, 45, 15, 15);
-      ctx.fillRect(940, 45, 15, 15);
-      ctx.fillRect(45, 640, 15, 15);
-      ctx.fillRect(940, 640, 15, 15);
-
-      // Header title
-      ctx.shadowColor = 'rgba(197, 168, 128, 0.4)';
-      ctx.shadowBlur = 10;
-      ctx.fillStyle = '#c5a880';
-      ctx.font = 'bold 36px "Inter", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('CERTIFICATE OF TRADING DISCIPLINE', 500, 130);
-
-      ctx.shadowBlur = 0; // reset
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'normal 18px "Inter", sans-serif';
-      ctx.fillText('THIS PRESTIGIOUS AWARD IS PROUDLY PRESENTED TO', 500, 195);
-
-      // Student Name
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 42px "Inter", sans-serif';
-      ctx.fillText(certName || 'ONECTRADES Student', 500, 260);
-
-      // Divider line
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(350, 290);
-      ctx.lineTo(650, 290);
-      ctx.stroke();
-
-      // Body description
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'italic 16px "Inter", sans-serif';
-      ctx.fillText('For successfully conquering 300+ hours of focused backtesting, market analysis,', 500, 340);
-      ctx.fillText('and displaying pristine execution and capital preservation under structural rule sets.', 500, 365);
-
-      // Award details
-      ctx.fillStyle = '#10b981';
-      ctx.font = 'bold 18px "JetBrains Mono", monospace';
-      ctx.fillText(`ACCOMPLISHMENT: ${certTrack.toUpperCase()}`, 500, 420);
-
-      ctx.fillStyle = '#c5a880';
-      ctx.font = 'bold 16px "Inter", sans-serif';
-      ctx.fillText('ACCREDITED BY ONECTRADES FUNDING LABS', 500, 455);
-
-      // Gold circular seal representation
-      ctx.strokeStyle = '#c5a880';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(500, 535, 40, 0, 2 * Math.PI);
-      ctx.stroke();
-
-      ctx.fillStyle = '#c5a880';
-      ctx.beginPath();
-      ctx.arc(500, 535, 32, 0, 2 * Math.PI);
-      ctx.fill();
-
-      // Draw seal ribbon
-      ctx.fillStyle = '#8a6f44';
-      ctx.beginPath();
-      ctx.moveTo(480, 560);
-      ctx.lineTo(465, 610);
-      ctx.lineTo(485, 600);
-      ctx.lineTo(495, 570);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(520, 560);
-      ctx.lineTo(535, 610);
-      ctx.lineTo(515, 600);
-      ctx.lineTo(505, 570);
-      ctx.fill();
-
-      ctx.fillStyle = '#0b0f19';
-      ctx.font = 'bold 10px "Inter", sans-serif';
-      ctx.fillText('CERTIFIED', 500, 538);
-
-      // Signatures / Dates
-      ctx.fillStyle = '#64748b';
-      ctx.font = 'normal 13px "Inter", sans-serif';
-      
-      // Left side: Head of risk
-      ctx.fillText('________________________', 250, 560);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('Head of Risk Allocation', 250, 580);
-      ctx.fillStyle = '#64748b';
-      ctx.font = 'italic 12px "Inter", sans-serif';
-      ctx.fillText('ONECTRADES Risk Board', 250, 598);
-
-      // Right side: Date of issue
-      ctx.font = 'normal 13px "Inter", sans-serif';
-      ctx.fillText('________________________', 750, 560);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(`Date: ${new Date().toLocaleDateString()}`, 750, 580);
-      ctx.fillStyle = '#64748b';
-      ctx.fillText('Platform Accreditation', 750, 598);
-
-      // Trigger instant client download
-      const image = certCanvas.toDataURL('image/png');
-      const link = document.createElement('a');
-      link.download = `ONECTRADES_${certName.replace(/\s+/g, '_')}_Discipline_Certificate.png`;
-      link.href = image;
-      link.click();
-      setIsGenerating(false);
-    }, 800);
-  };
 
   // Internationalized Core Titles and Translations
   const content = useMemo(() => {
@@ -405,7 +267,7 @@ export const AboutFaqCenter: React.FC<AboutFaqCenterProps> = ({
                 {lang === 'am' ? '📐 የሪስክ ካልኩሌተር' : '📐 Risk Sizer'}
               </h4>
             </div>
-            <p className="text-xs text-gray-400 leading-relaxed font-sans">
+            <p className="text-xs text-gray-450 leading-relaxed font-sans">
               {lang === 'am' ? (
                 "ከፍተኛ ጥንቃቄ ያለው የሎት መጠን ስሌት። የእርስዎን የአካውንት ቀሪ ሂሳብ፣ በፐርሰንት የሚፈልጉትን ሪስክ እና የስቶፕ-ሎስ ርቀትን በማገናኘት ትክክለኛውን ሎት ይሰጥዎታል።"
               ) : (
@@ -436,104 +298,125 @@ export const AboutFaqCenter: React.FC<AboutFaqCenterProps> = ({
         </div>
       </div>
 
+      {/* 2. Interactive FAQ Hub with Search and Category Filters */}
+      <div className="bg-gradient-to-br from-gray-900 via-gray-955 to-gray-950 border border-gray-850 rounded-3xl p-6 md:p-8 space-y-6 shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+        
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-gray-850 pb-5">
+          <div>
+            <h3 className="text-base font-black text-white tracking-tight flex items-center gap-2">
+              <HelpCircle className="w-5 h-5 text-[#fa00ff]" />
+              {lang === 'am' ? 'ተደጋጋሚ ጥያቄዎች እና የቴክኒክ ዕውቀት ማከማቻ' : 'Interactive Technical FAQ Knowledge Base'}
+            </h3>
+            <p className="text-xs text-gray-400 font-sans mt-1">
+              {lang === 'am' ? 'ስለ ፖዚሽን ስሌት፣ AI ክርክር እና የባክቴስት ቻርቶች ዝርዝር ማብራሪያ' : 'In-depth answers on dynamic lot sizing, Gemini integration, and database mechanics.'}
+            </p>
+          </div>
+          <span className="px-3.5 py-1.5 bg-[#fa00ff]/10 text-[#fa00ff] border border-[#fa00ff]/25 rounded-xl font-mono text-[9px] uppercase font-bold tracking-widest text-center">
+            {lang === 'am' ? 'የዕውቀት መጋዘን' : 'ONECTRADES DOCS & SECURING'}
+          </span>
+        </div>
 
-      {/* 2. Primary Layout: Comprehensive Technical FAQs */}
-      <div className="space-y-6">
-        {/* Search and Category Filter block */}
-        <div className="bg-gray-900 border border-gray-850 rounded-2xl p-5 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-          
-          {/* Search input */}
-          <div className="relative md:col-span-1 w-full flex items-center bg-gray-950 border border-gray-800 rounded-xl px-3 group focus-within:border-[#fa00ff] transition-colors">
-            <Search className="w-4 h-4 text-gray-550 mr-2 shrink-0" />
-            <input
-              type="text"
+        {/* Search Bar & Category Filter Pills */}
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          {/* Search Box */}
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+            <input 
+              type="text" 
               value={faqSearch}
-              onChange={(e) => {
-                setFaqSearch(e.target.value);
-                setOpenFaqIndex(null);
-              }}
+              onChange={(e) => setFaqSearch(e.target.value)}
               placeholder={content.searchPlaceholder}
-              className="w-full bg-transparent border-none text-xs text-gray-300 py-3 outline-none"
+              className="w-full bg-gray-950 border border-gray-850 focus:border-[#fa00ff] focus:ring-1 focus:ring-[#fa00ff]/20 text-xs pl-11 pr-4 py-3 rounded-xl outline-none text-gray-200 transition-all font-sans"
             />
           </div>
 
-          {/* Tag Selection pill list */}
-          <div className="md:col-span-2 flex flex-wrap gap-1.5 justify-end">
+          {/* Category Filter Pills wrapper */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
             {[
               { id: 'all', label: content.faqAll },
               { id: 'general', label: content.faqGeneral },
               { id: 'risk', label: content.faqRisk },
               { id: 'ai', label: content.faqAi },
               { id: 'technical', label: content.faqTech }
-                ].map(cat => (
-                  <button
-                    key={cat.id}
-                    onClick={() => {
-                      setFaqCategory(cat.id as any);
-                      setOpenFaqIndex(null);
-                    }}
-                    className={`py-2 px-3.5 rounded-xl text-[10.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${faqCategory === cat.id ? 'bg-[#fa00ff] text-white font-extrabold shadow-md shadow-[#fa00ff]/10' : 'bg-gray-950 text-gray-400 border border-gray-850 hover:text-white'}`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Accordion List rendering */}
-            <div className="space-y-4">
-              {filteredFaqs.length === 0 ? (
-                <div className="text-center py-12 bg-gray-905 border border-gray-850 rounded-3xl text-gray-500 italic">
-                  <HelpCircle className="w-12 h-12 text-gray-650 mx-auto mb-3 animate-pulse" />
-                  <p className="text-sm">No matching technical FAQs found for your search parameters.</p>
-                  <p className="text-xs mt-1">Try broad terms like "Risk", "SMC", "Gemini", or click "All Topics".</p>
-                </div>
-              ) : (
-                filteredFaqs.map((item, fIdx) => {
-                  const isOpen = openFaqIndex === fIdx;
-                  return (
-                    <div 
-                      key={fIdx} 
-                      className="bg-gray-950 border border-gray-850 rounded-3xl overflow-hidden transition-all duration-350 shadow-md group hover:border-[#fa00ff]/20"
-                    >
-                      <button
-                        onClick={() => setOpenFaqIndex(isOpen ? null : fIdx)}
-                        className="w-full text-left p-6 flex justify-between items-center gap-4 hover:bg-gray-900/60 transition-colors"
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className={`p-2.5 rounded-xl bg-gray-900 border border-gray-850 transition-colors ${isOpen ? 'text-[#fa00ff] border-purple-900/40 bg-purple-950/20' : 'text-gray-400 group-hover:text-white'}`}>
-                            <item.icon className="w-4 h-4 shrink-0" />
-                          </div>
-                          <span className="text-xs md:text-sm font-black text-gray-250 leading-tight">
-                            {lang === 'am' ? item.q_am : item.q_en}
-                          </span>
-                        </div>
-                        <div className={`p-1 bg-gray-900 rounded-lg text-gray-500 transition-transform duration-350 ${isOpen ? 'rotate-180 text-white bg-purple-950/20 border border-purple-900/30' : ''}`}>
-                          <ChevronDown className="w-4 h-4 shrink-0" />
-                        </div>
-                      </button>
-
-                      <AnimatePresence>
-                        {isOpen && (
-                          <motion.div 
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.25 }}
-                            className="border-t border-gray-850 bg-gray-900/35 overflow-hidden"
-                          >
-                            <div className="p-6 text-xs md:text-[13px] text-gray-400 leading-relaxed whitespace-pre-line font-sans px-16">
-                              {lang === 'am' ? item.a_am : item.a_en}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+            ].map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setFaqCategory(cat.id as any)}
+                className={`px-3 py-2 text-[10px] font-black uppercase tracking-wider rounded-lg border font-mono transition-all whitespace-nowrap cursor-pointer ${
+                  faqCategory === cat.id 
+                    ? 'bg-emerald-500 border-emerald-400 text-gray-950 shadow-lg' 
+                    : 'bg-gray-950 border-gray-850 text-gray-400 hover:text-white hover:border-gray-700'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
           </div>
+        </div>
+
+        {/* FAQ Accordion List */}
+        <div className="space-y-3 pt-2">
+          {filteredFaqs.length > 0 ? (
+            filteredFaqs.map((faq, index) => {
+              const isOpen = openFaqIndex === index;
+              const FaqIcon = faq.icon as React.ComponentType<{ className?: string }>;
+              return (
+                <div 
+                  key={index} 
+                  className={`border rounded-2xl transition-all duration-300 overflow-hidden ${
+                    isOpen 
+                      ? 'bg-gray-950/80 border-purple-500/30 shadow-[0_0_20px_rgba(124,58,237,0.06)]' 
+                      : 'bg-gray-950 border-gray-850/70 hover:border-gray-700'
+                  }`}
+                >
+                  {/* Accordion Trigger Header */}
+                  <button
+                    onClick={() => setOpenFaqIndex(isOpen ? null : index)}
+                    className="w-full text-left p-5 flex items-center justify-between gap-4 cursor-pointer select-none group"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div className={`p-2 rounded-lg border transition-colors shrink-0 ${
+                        isOpen 
+                          ? 'bg-purple-500/15 border-purple-500/30 text-purple-400' 
+                          : 'bg-gray-900 border-gray-800 text-gray-400 group-hover:text-white'
+                      }`}>
+                        <FaqIcon className="w-4 h-4" />
+                      </div>
+                      <span className="text-xs md:text-sm font-bold text-gray-200 group-hover:text-white transition-colors leading-snug">
+                        {lang === 'am' ? faq.q_am : faq.q_en}
+                      </span>
+                    </div>
+                    <div className={`p-1 rounded-md bg-gray-900 border border-gray-800 text-gray-400 group-hover:text-white transition-transform duration-300 shrink-0 ${
+                      isOpen ? 'rotate-180 text-purple-400 border-purple-500/20' : ''
+                    }`}>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </div>
+                  </button>
+
+                  {/* Accordion Content Block */}
+                  {isOpen && (
+                    <div className="px-5 pb-5 pt-1 border-t border-gray-850/50 animate-slideDown">
+                      <p className="text-xs text-gray-300 font-sans leading-relaxed">
+                        {lang === 'am' ? faq.a_am : faq.a_en}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            <div className="py-12 text-center bg-gray-950 rounded-2xl border border-gray-850/50">
+              <HelpCircle className="w-10 h-10 text-gray-600 mx-auto mb-2 animate-bounce" />
+              <p className="text-xs text-gray-400 font-mono">
+                {lang === 'am' ? 'ምንም ተዛማጅ ጥያቄ አልተገኘም! እባክዎ በሌላ ቃል ይሞክሩ።' : 'No matching technical answers found. Try a different query.'}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+
 
       {/* 3. Contact & High-Res Ticket Area support ticketing */}
       <div className="bg-gray-900 border border-gray-850 rounded-3xl p-6 md:p-8 space-y-6 shadow-2xl relative overflow-hidden mt-8">
@@ -562,7 +445,7 @@ export const AboutFaqCenter: React.FC<AboutFaqCenterProps> = ({
               <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest font-mono">
                 {lang === 'am' ? 'ቀጥታ ድጋፍ ኢሜይል' : 'Administrator Email'}
               </p>
-              <p className="text-xs font-normal text-[#9d8282] selection:bg-[#fa00ff] selection:text-white font-mono tracking-tight text-ellipsis overflow-hidden">
+              <p className="bg-[#2b002b] text-[#fcfafa] text-[15px] font-normal italic selection:bg-[#fa00ff] selection:text-white font-mono tracking-tight text-ellipsis overflow-hidden p-2 rounded-lg">
                 onectrades@gmail.com
               </p>
             </div>

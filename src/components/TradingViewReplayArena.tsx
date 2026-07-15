@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { compressImage } from '../utils/imageCompressor';
+import { collection, query, where, getDocs, updateDoc, doc, addDoc, onSnapshot } from 'firebase/firestore';
+import { ReceiptZoomModal } from './ReceiptZoomModal';
 import { 
   RefreshCw, 
   Sparkles, 
@@ -29,7 +31,11 @@ interface TradingViewReplayArenaProps {
   onAddBacktestMins?: (mins: number) => void;
   isFreeBacktestUnlocked?: boolean;
   onToggleFreeBacktestUnlock?: () => void;
+  onSetFreeBacktestUnlock?: (unlocked: boolean) => void;
   isActive?: boolean;
+  db?: any;
+  userEmail?: string;
+  profile?: any;
 }
 
 export const TradingViewReplayArena: React.FC<TradingViewReplayArenaProps> = ({ 
@@ -41,7 +47,11 @@ export const TradingViewReplayArena: React.FC<TradingViewReplayArenaProps> = ({
   onAddBacktestMins,
   isFreeBacktestUnlocked = false,
   onToggleFreeBacktestUnlock,
-  isActive = false
+  onSetFreeBacktestUnlock,
+  isActive = false,
+  db,
+  userEmail = '',
+  profile
 }) => {
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -89,6 +99,130 @@ export const TradingViewReplayArena: React.FC<TradingViewReplayArenaProps> = ({
   const [successMsg, setSuccessMsg] = useState('');
   const [rapidScreenshotUrl, setRapidScreenshotUrl] = useState('');
   const [rapidScreenshotFile, setRapidScreenshotFile] = useState<string>('');
+
+  // Unlock request states for Free Backtest Chart
+  const [backtestReceiptScreenshot, setBacktestReceiptScreenshot] = useState<string>('');
+  const [isSubmittingUnlock, setIsSubmittingUnlock] = useState(false);
+  const [unlockSuccess, setUnlockSuccess] = useState(false);
+  const [unlockErrorMessage, setUnlockErrorMessage] = useState('');
+  const [existingRequestState, setExistingRequestState] = useState<'none' | 'pending' | 'approved'>('none');
+  const [existingReceipt, setExistingReceipt] = useState<string>('');
+  const [dragActive, setDragActive] = useState(false);
+  const [zoomImageSrc, setZoomImageSrc] = useState<string | null>(null);
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const file = e.dataTransfer.files[0];
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        if (reader.result) {
+          const compressed = await compressImage(reader.result as string);
+          setBacktestReceiptScreenshot(compressed);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleReceiptFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        if (reader.result) {
+          const compressed = await compressImage(reader.result as string);
+          setBacktestReceiptScreenshot(compressed);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  useEffect(() => {
+    if (db && userEmail && !isAdmin) {
+      const q = query(collection(db, 'access_requests'), where('email', '==', userEmail.trim()));
+      const unsubscribe = onSnapshot(q, (snap) => {
+        if (!snap.empty) {
+          const data = snap.docs[0].data();
+          if (data.backtestUnlockRequested) {
+            setExistingRequestState(data.backtestRequestStatus || 'pending');
+            setExistingReceipt(data.backtestReceiptUrl || '');
+          } else {
+            setExistingRequestState('none');
+            setExistingReceipt('');
+          }
+        } else {
+          setExistingRequestState('none');
+          setExistingReceipt('');
+        }
+      }, (err) => {
+        console.error("Error listening to backtest request status:", err);
+      });
+      return () => unsubscribe();
+    }
+  }, [db, userEmail, isAdmin]);
+
+  const handleSubmitUnlockRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!backtestReceiptScreenshot) {
+      setUnlockErrorMessage(lang === 'am' ? 'እባክዎን መጀመሪያ የሪሲት screenshot ያስገቡ።' : 'Please upload a receipt screenshot first.');
+      return;
+    }
+
+    setIsSubmittingUnlock(true);
+    setUnlockErrorMessage('');
+
+    try {
+      const q = query(collection(db, 'access_requests'), where('email', '==', userEmail.trim()));
+      const snap = await getDocs(q);
+      
+      if (!snap.empty) {
+        const docId = snap.docs[0].id;
+        await updateDoc(doc(db, 'access_requests', docId), {
+          backtestUnlockRequested: true,
+          backtestReceiptUrl: backtestReceiptScreenshot,
+          backtestRequestStatus: 'pending',
+          backtestRequestedAt: new Date().toISOString()
+        });
+      } else {
+        // Fallback: create one if not found
+        await addDoc(collection(db, 'access_requests'), {
+          email: userEmail.trim(),
+          name: profile?.name || userEmail.split('@')[0],
+          status: 'approved',
+          code: '1C-TV-' + Math.floor(1000 + Math.random() * 9000),
+          backtestUnlockRequested: true,
+          backtestReceiptUrl: backtestReceiptScreenshot,
+          backtestRequestStatus: 'pending',
+          backtestRequestedAt: new Date().toISOString(),
+          requestedAt: new Date()
+        });
+      }
+
+      setUnlockSuccess(true);
+      setExistingRequestState('pending');
+      setExistingReceipt(backtestReceiptScreenshot);
+    } catch (err: any) {
+      console.error("Error submitting backtest unlock request:", err);
+      setUnlockErrorMessage(lang === 'am' ? 'ጥያቄውን መላክ አልተቻለም። እባክዎ እንደገና ይሞክሩ።' : 'Failed to submit unlock request. Please try again.');
+    } finally {
+      setIsSubmittingUnlock(false);
+    }
+  };
 
   // SMC playbook checklist
   const [confluences, setConfluences] = useState({
@@ -160,7 +294,7 @@ export const TradingViewReplayArena: React.FC<TradingViewReplayArenaProps> = ({
         session: rapidSession,
         strategy: '📊 Replay Chart Backtest',
         tf: 'H4 → H1 → M15',
-        psych: 'Objective / ⚖️ ሚዛናዊ',
+        psych: lang === 'am' ? 'Objective / ⚖️ ሚዛናዊ' : 'Objective / ⚖️ Balanced',
         psychNotes: 'Logged rapidly from the interactive Backtest Arena.',
         mistake: 'None',
         notes: `📊 [Arena Backtest] ${rapidNotes.trim()}`,
@@ -183,52 +317,230 @@ export const TradingViewReplayArena: React.FC<TradingViewReplayArenaProps> = ({
   const pageTitle = lang === 'am' ? 'ነጻ የባክቴስት ቻርት (Free Backtest Chart)' : 'Free Backtest Chart';
   const subtitle = lang === 'am' ? 'ነጻ የባክቴስት ቻርት መለማመጃ' : 'Free Backtest Chart Arena';
 
-  // ──────── LOCKED USER VIEW PLACEHOLDER (ለusers የሚሆን ወደ ፊት የሚከፈት) ──────── 
-  if (!isAdmin && !isFreeBacktestUnlocked) {
+  // ──────── LOCKED USER VIEW (PREMIUM PAID UNLOCK) ──────── 
+  const isUnlocked = isFreeBacktestUnlocked || existingRequestState === 'approved';
+
+  if (!isAdmin && !isUnlocked) {
     return (
       <div className="space-y-6 animate-fadeIn pb-12">
         <div className="bg-gray-900 border border-gray-800 rounded-3xl p-8 max-w-4xl mx-auto text-center space-y-8 shadow-2xl relative overflow-hidden">
           {/* Neon radial accent background overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#fa00ff]/5 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-b from-fuchsia-500/10 via-transparent to-transparent pointer-events-none" />
           
           <div className="space-y-3 relative z-10">
-            <div className="inline-flex items-center justify-center p-4 bg-[#fa00ff]/10 border border-[#fa00ff]/20 text-[#fa00ff] rounded-full mb-2 animate-pulse">
-              <Lock className="w-8 h-8" />
+            <div className="inline-flex items-center justify-center p-4 bg-fuchsia-500/10 border border-fuchsia-500/20 text-fuchsia-400 rounded-full mb-2 animate-bounce">
+              <Lock className="w-8 h-8 animate-pulse" />
             </div>
-            <h2 className="text-xs uppercase font-black tracking-widest text-[#fa00ff] font-mono">Premium Future Feature</h2>
+            <h2 className="text-xs uppercase font-black tracking-widest text-fuchsia-400 font-mono flex items-center justify-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-fuchsia-400" />
+              {lang === 'am' ? 'የክፍያ ፕሪሚየም አገልግሎት' : 'Premium VIP Feature'}
+            </h2>
             <h1 className="text-3xl font-black text-white uppercase tracking-tight">
-              {lang === 'am' ? '📊 የነጻ ባክቴስት ቻርት (ለወደፊቱ የሚሰራ)' : '📊 Free Backtest Chart (Unlock Slot)'}
+              {lang === 'am' ? '📊 የነጻ ባክቴስት ቻርት (Locked)' : '📊 Free Backtest Chart (Locked Slot)'}
             </h1>
-            <p className="text-xs text-emerald-400 font-mono tracking-widest font-black uppercase">
-              {lang === 'am' ? 'ወደ ፊት የሚለቀቅ አዲስ ፊውቸር' : 'STANDARD PORT EXPANSION UNDERWAY'}
+            <p className="text-xs text-amber-400 font-mono tracking-widest font-black uppercase">
+              {lang === 'am' ? 'የክፍያ አባላት ብቻ መዳረሻ' : 'INDIVIDUAL PREMIUM SLOTS ACTIVATED VIA PAYMENT'}
             </p>
           </div>
 
-          <div className="max-w-2xl mx-auto space-y-4 text-xs leading-relaxed text-gray-300 relative z-10 py-4 border-y border-gray-800">
+          <div className="max-w-2xl mx-auto space-y-4 text-xs leading-relaxed text-gray-300 relative z-10 py-5 border-y border-gray-800">
             <p className="font-semibold text-sm text-gray-200">
               {lang === 'am' 
-                ? 'ይህ የነጻ ባክቴስት ቻርት (Free Backtest Chart) አገልግሎት ወደ ፊት ለደንበኞቻችን ሙሉ ለሙሉ የሚለቀቅ ይሆናል!' 
-                : 'This highly interactive backtesting canvas is temporarily under developer reservation.'}
+                ? 'ይህ የተራቀቀ የባክቴስት ቻርት (Free Backtest Chart) አገልግሎት የሚከፈተው ክፍያ ለፈጸሙ ፕሪሚየም አባላት ብቻ ነው!' 
+                : 'This highly interactive backtesting canvas is exclusively reserved for paid VIP members.'}
             </p>
             <p className="text-gray-400">
               {lang === 'am'
-                ? 'ለአሁኑ ግን ይህ ማዕቀፍ ለአስተዳዳሪው (Admin) የ30 ቀናት ፈተና (30-Day Backtest Challenge) እና ከትሬድ ሎግ (Trade Log) ጋር ተሳስሮ እንዲሰራ ተደርጎ የተዘጋጀ ነው። እባክዎን ወደ ፊት የሚደረገውን የሲስተም አፕዴት ይጠብቁ።'
-                : 'For standard users, this section functions as a future feature placeholder. We are currently testing real-time synchronization between the chart core, active 30-Day Challenges, and automated ledger pipelines for Admin validation before rolling it out globally.'}
+                ? 'ክፍያ በመፈጸም አካውንትዎን ማስክፈት ይችላሉ። እባክዎን ONECTRADES SUPPORTን በቴሌግራም በማነጋገር የክፍያ ማረጋገጫ በመስጠት የባክቴስት አካውንትዎን በኢሜይልዎ እንዲያስከፍት ያድርጉ።'
+                : 'You can unlock your customized backtesting profile instantly. Please message ONECTRADES SUPPORT on Telegram with your payment confirmation to activate your individual email slot.'}
             </p>
           </div>
 
-          {/* Premium UI Mock Representation */}
-          <div className="bg-gray-950/60 rounded-2xl p-5 border border-gray-850 max-w-xl mx-auto relative z-10 pointer-events-none opacity-40">
-            <div className="flex justify-between items-center text-left border-b border-gray-850 pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 bg-red-500 rounded-full" />
-                <span className="text-[10px] font-mono text-gray-400 font-black">MOCK_REPLAY_SIMULATOR</span>
+          {/* Call-to-Action Buttons */}
+          <div className="relative z-10 flex flex-col sm:flex-row gap-4 justify-center items-center max-w-md mx-auto pt-2">
+            <a
+              href="https://telegram.me/OneCTrades"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto px-6 py-3.5 bg-fuchsia-600 hover:bg-fuchsia-500 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-fuchsia-600/25 border border-fuchsia-400/20 hover:scale-[1.02]"
+            >
+              💬 {lang === 'am' ? 'ድጋፍ ሰጪውን በቴሌግራም አግኝ' : 'Contact ONECTRADES SUPPORT on Telegram'}
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            
+            <div className="text-[10px] text-gray-500 font-mono">
+              {lang === 'am' ? 'ያሉበት ደረጃ: Standard (የተቆለፈ)' : 'Current Tier: Standard Free (Locked)'}
+            </div>
+          </div>
+
+          {/* ──────── UNLOCK REQUEST FORM & STATUS ──────── */}
+          <div className="max-w-xl mx-auto relative z-10 pt-4 border-t border-gray-850">
+            {existingRequestState === 'pending' || unlockSuccess ? (
+              <div className="bg-amber-500/5 border border-amber-500/30 rounded-2xl p-6 text-center space-y-4 shadow-xl">
+                <div className="inline-flex items-center justify-center p-3.5 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-full animate-pulse">
+                  <Clock className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-black uppercase text-amber-400 tracking-wider">
+                    {lang === 'am' ? '⏳ የባክቴስት መዳረሻ ጥያቄዎ በመጠባበቅ ላይ ነው' : '⏳ Your Unlock Request is Pending'}
+                  </h3>
+                  <p className="text-xs text-gray-300 leading-relaxed max-w-md mx-auto">
+                    {lang === 'am' 
+                      ? 'የባንክ መክፈያ ሪሲት screenshot በስኬት ተልኳል። የአድሚን ቡድናችን የክፍያ ማረጋገጫውን በአጭር ጊዜ ውስጥ አረጋግጦ ይከፍታል።' 
+                      : 'We received your receipt screenshot. Our administrators are currently reviewing it. Your account will be unlocked as soon as payment is confirmed.'}
+                  </p>
+                </div>
+
+                {/* Receipt Preview */}
+                {(existingReceipt || backtestReceiptScreenshot) && (
+                  <div className="space-y-2 max-w-xs mx-auto">
+                    <p className="text-[10px] font-mono text-gray-400 uppercase tracking-widest">
+                      {lang === 'am' ? 'የገባው ሪሲት / Submitted Receipt' : 'Submitted Receipt'}
+                    </p>
+                    <div 
+                      onClick={() => setZoomImageSrc(existingReceipt || backtestReceiptScreenshot)}
+                      className="relative rounded-xl border border-gray-800 overflow-hidden bg-gray-950 p-1 cursor-zoom-in group hover:border-fuchsia-500/50 transition-colors"
+                    >
+                      <img 
+                        src={existingReceipt || backtestReceiptScreenshot} 
+                        alt="Submitted Receipt" 
+                        className="w-full h-32 object-contain rounded-lg group-hover:scale-[1.03] transition-transform duration-300"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span className="bg-gray-950/80 text-[10px] font-mono font-black text-fuchsia-400 uppercase tracking-widest px-2.5 py-1 rounded-lg border border-fuchsia-500/20">
+                          🔍 {lang === 'am' ? 'ለማጉላት ይጫኑ' : 'Click to Zoom'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
-              <span className="px-1.5 py-0.5 rounded text-[8px] bg-amber-500/10 text-amber-500 font-black">LOCKED ACCESS</span>
-            </div>
-            <div className="h-28 bg-gray-900 rounded-lg flex items-center justify-center">
-              <span className="text-[10px] font-mono text-gray-600">EMBEDDED CANVASES OF SELECTED EXCHANGE PAIRS LOADING...</span>
-            </div>
+            ) : (
+              <form onSubmit={handleSubmitUnlockRequest} className="bg-gray-950/60 rounded-2xl p-6 border border-gray-850 text-left space-y-5">
+                <div className="space-y-1">
+                  <h3 className="text-xs font-black text-fuchsia-400 uppercase tracking-widest flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-fuchsia-400" />
+                    {lang === 'am' ? '📊 የባክቴስት መዳረሻ ጥያቄ ማቅረቢያ' : '📊 Request Instant Backtest Unlock'}
+                  </h3>
+                  <p className="text-[11px] text-gray-400 leading-relaxed">
+                    {lang === 'am' 
+                      ? 'የባንክ መክፈያ ሪሲት screenshot ከዚህ በታች በማስገባት የነጻ ባክቴስት ቻርቱ እንዲከፈትልዎ መጠየቅ ይችላሉ።' 
+                      : 'Upload a screenshot of your bank payment receipt below to request verification.'}
+                  </p>
+                </div>
+
+                {/* Drag and Drop Zone / File Input */}
+                {!backtestReceiptScreenshot ? (
+                  <div 
+                    onDragEnter={handleDrag}
+                    onDragOver={handleDrag}
+                    onDragLeave={handleDrag}
+                    onDrop={handleDrop}
+                    className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all duration-300 relative ${
+                      dragActive 
+                        ? 'border-fuchsia-500 bg-fuchsia-500/5' 
+                        : 'border-gray-850 bg-gray-950/20 hover:border-gray-700 hover:bg-gray-900/10'
+                    }`}
+                  >
+                    <input 
+                      type="file" 
+                      id="receipt-file-picker"
+                      accept="image/*"
+                      onChange={handleReceiptFileChange}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    />
+                    <div className="space-y-2 flex flex-col items-center">
+                      <div className="p-3 bg-gray-950/50 rounded-full border border-gray-850 text-gray-400">
+                        <UploadCloud className="w-6 h-6 animate-pulse text-fuchsia-400" />
+                      </div>
+                      <div className="space-y-1 text-center">
+                        <p className="text-xs font-bold text-gray-200">
+                          {lang === 'am' ? 'የባንክ መክፈያ ሪሲት screenshot እዚህ ይጎትቱ ወይም ይምረጡ' : 'Drag or click to upload receipt screenshot'}
+                        </p>
+                        <p className="text-[10px] text-gray-500 font-mono">
+                          {lang === 'am' ? 'PNG, JPG, JPEG (ከ 5MB በታች)' : 'PNG, JPG, JPEG (Max 5MB)'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono font-black text-gray-400 uppercase tracking-widest flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        {lang === 'am' ? 'የተመረጠው ሪሲት screenshot:' : 'Selected Receipt Screenshot:'}
+                      </span>
+                      <button 
+                        type="button"
+                        onClick={() => setBacktestReceiptScreenshot('')}
+                        className="text-gray-500 hover:text-rose-450 text-[10px] uppercase font-mono font-black tracking-wider flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                        {lang === 'am' ? 'አስወግድ' : 'Remove'}
+                      </button>
+                    </div>
+
+                    <div 
+                      onClick={() => setZoomImageSrc(backtestReceiptScreenshot)}
+                      className="relative rounded-xl border border-gray-800 overflow-hidden bg-gray-950 p-1 max-w-xs mx-auto cursor-zoom-in group hover:border-fuchsia-500/50 transition-colors"
+                    >
+                      <img 
+                        src={backtestReceiptScreenshot} 
+                        alt="Receipt Preview" 
+                        className="w-full h-32 object-contain rounded-lg group-hover:scale-[1.03] transition-transform duration-300"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span className="bg-gray-950/80 text-[10px] font-mono font-black text-fuchsia-400 uppercase tracking-widest px-2.5 py-1 rounded-lg border border-fuchsia-500/20">
+                          🔍 {lang === 'am' ? 'ለማጉላት ይጫኑ' : 'Click to Zoom'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {unlockErrorMessage && (
+                  <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs p-3.5 rounded-xl flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 flex-shrink-0" />
+                    <span>{unlockErrorMessage}</span>
+                  </div>
+                )}
+
+                {/* Submit button - disabled/inactive if no screenshot uploaded */}
+                <div>
+                  <button
+                    type="submit"
+                    disabled={!backtestReceiptScreenshot || isSubmittingUnlock}
+                    className={`w-full py-3.5 px-6 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 ${
+                      !backtestReceiptScreenshot || isSubmittingUnlock
+                        ? 'bg-gray-850 text-gray-500 border border-gray-800 cursor-not-allowed opacity-50'
+                        : 'bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:from-fuchsia-500 hover:to-pink-500 text-white cursor-pointer hover:scale-[1.02] shadow-lg shadow-fuchsia-600/20 border border-fuchsia-400/20'
+                    }`}
+                  >
+                    {isSubmittingUnlock ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>{lang === 'am' ? 'በመላክ ላይ...' : 'Submitting Request...'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>🚀</span>
+                        <span>
+                          {lang === 'am' 
+                            ? backtestReceiptScreenshot 
+                              ? 'የባክቴስት መዳረሻ ጥያቄ ላክ' 
+                              : 'ለመጠየቅ መጀመሪያ የሪሲት screenshot ያስገቡ'
+                            : backtestReceiptScreenshot 
+                              ? 'Submit Unlock Request' 
+                              : 'Please Upload Receipt Screenshot First'}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </div>
@@ -272,18 +584,39 @@ export const TradingViewReplayArena: React.FC<TradingViewReplayArenaProps> = ({
 
         {/* Tab & Action Controls */}
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
-          {/* Admin Global Lock Toggle */}
-          {isAdmin && onToggleFreeBacktestUnlock && (
-            <button
-              onClick={onToggleFreeBacktestUnlock}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all cursor-pointer text-xs font-black uppercase tracking-wider ${
-                isFreeBacktestUnlocked 
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/15' 
-                  : 'bg-rose-500/10 text-rose-450 border-rose-500/20 hover:bg-rose-500/15'
-              }`}
-            >
-              <span>{isFreeBacktestUnlocked ? '🔓 Status: Unlocked' : '🔒 Status: Locked'}</span>
-            </button>
+          {/* Admin Global Lock Separate Buttons (Unlock & Lock) */}
+          {isAdmin && onSetFreeBacktestUnlock && (
+            <div className="flex items-center bg-gray-950 p-1 rounded-xl border border-gray-850 gap-1 shadow-md">
+              <span className="text-[9px] font-mono font-black text-gray-500 uppercase px-2 select-none">Global:</span>
+              <button
+                onClick={() => onSetFreeBacktestUnlock(true)}
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  isFreeBacktestUnlocked
+                    ? "bg-emerald-500 text-gray-950 border-emerald-400 font-bold shadow-md shadow-emerald-500/10"
+                    : "bg-transparent text-emerald-500/60 border-transparent hover:bg-emerald-500/5 hover:text-emerald-500"
+                }`}
+              >
+                <span>🔓 {lang === "am" ? "ክፈት" : "Unlock"}</span>
+              </button>
+              <button
+                onClick={() => onSetFreeBacktestUnlock(false)}
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  !isFreeBacktestUnlocked
+                    ? "bg-rose-500 text-white border-rose-400 font-bold shadow-md shadow-rose-500/10"
+                    : "bg-transparent text-rose-450 border-transparent hover:bg-rose-500/5 hover:text-rose-400"
+                }`}
+              >
+                <span>🔒 {lang === "am" ? "ቆልፍ" : "Lock"}</span>
+              </button>
+            </div>
+          )}
+
+          {/* User Side Clear Unlock Badge */}
+          {!isAdmin && isUnlocked && (
+            <div className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-xs font-black uppercase tracking-wider shadow-lg shadow-emerald-500/5 select-none">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+              <span>{lang === 'am' ? '🔓 የባክቴስት ቻርት: ክፍት ነው' : '🔓 Backtest Chart: Unlocked'}</span>
+            </div>
           )}
 
           {/* Quick Refresh */}
@@ -773,6 +1106,13 @@ export const TradingViewReplayArena: React.FC<TradingViewReplayArenaProps> = ({
           </div>
         )}
       </div>
+
+      <ReceiptZoomModal 
+        isOpen={!!zoomImageSrc}
+        imageSrc={zoomImageSrc || ''}
+        onClose={() => setZoomImageSrc(null)}
+        lang={lang}
+      />
     </div>
   );
 };

@@ -17,6 +17,26 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // 2b. User Challenges Isolation
+    match /users/{userId}/challenges/{documentId} {
+      allow read, write: if true;
+    }
+
+    // 2c. User Settings Isolation
+    match /users/{userId}/settings/{documentId} {
+      allow read, write: if true;
+    }
+
+    // 2d. User Ratings Isolation
+    match /users/{userId}/ratings/{documentId} {
+      allow read, write: if true;
+    }
+
+    // 2e. User Challenge Archive Isolation
+    match /users/{userId}/archive/{documentId} {
+      allow read, write: if true;
+    }
+
     // 3. User Discipline Journals
     match /users/{userId}/discipline_journals/{journalId} {
       allow read, write: if true;
@@ -45,6 +65,17 @@ service cloud.firestore {
     // 8. General Trades (Admin check)
     match /trades/{tradeId} {
       allow read, write: if true;
+    }
+
+    // 9. PDF Documents (Uploaded by Admin, Read by Users)
+    match /pdfs/{document} {
+      allow read, write: if true;
+    }
+
+    // 10. Immutable 30-Day Challenge Audit Logs (No updates or deletions allowed)
+    match /users/{userId}/challenge_audit_logs/{logId} {
+      allow read, create: if true;
+      allow update, delete: if false;
     }
   }
 }

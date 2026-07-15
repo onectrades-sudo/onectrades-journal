@@ -95,9 +95,7 @@ export function generateDynamicSpeech(
       "ስትራቴጂህ የሚሰራልህ አንተ ለህግጋትህ ታማኝ መሆን ስትችል ብቻ እንደሆነ ተረዳ።"
     ] : [
       "Every time you break a rule, you train your brain to accept chaos. You turn a professional business into a highly dangerous casino.",
-      "Your trading rules are not suggestions. They are safety harnesses designed to stop you from falling into financial ruin.",
-      "Discipline is doing what you need to do, especially when you do not feel like doing it, and when no one is watching you.",
-      "A rule-broken profitable trade is actually a losing trade in disguise, because it reinforces toxic, destructive habits."
+      "Your trading rules are not suggestions. They exist because someone learned them the hard way. Write down which rule you broke and why. Be honest. Tomorrow, follow every single rule."
     ],
     'consistency': isAm ? [
       "ወጥነት (Consistency) ማለት የተወሳሰበ ነገር መፍጠር ሳይሆን አንድን ቀላል ነገር በየቀኑ በተመሳሳይ መንገድ መደጋገም ነው።",
@@ -130,68 +128,64 @@ export function generateDynamicSpeech(
     ],
     'story-based': isAm ? [
       `አንድ ጊዜ አንድ ስመ-ጥር ትሬደር ነበር። እሱም ልክ እንደ አንተ በተደጋጋሚ ይሸነፍ፣ ህጉን ይሰብርና በአካውንት ማጥፋት ይበሳጭ ነበር። አንድ ቀን ግን እንዲህ ሲል ወሰነ፡ 'ከዛሬ ጀምሮ ትኩረቴ በገንዘብ ላይ ሳይሆን በስነስርዓት ላይ ብቻ ይሆናል።' ከዚያን ቀን ጀምሮ ህይወቱ ተቀየረ። አንተም ዛሬ ያንን ውሳኔ መወሰን ትችላለህ።`,
-      `የአይሲቲ መስራች ማይክል ኸድልስተን መጀመሪያ አካውንቱን ሲያጠፋ የነበረውን ስሜት አስብ። እርሱም ቢሆን ፍርሃት፣ ቁጭትና ስጋት ነበረበት። ነገር ግን ጥንካሬውን ያገኘው ከስህተቶቹ በመማር እና በየቀኑ chart ን በዲሲፕሊን በማጥናት ነበር። ያ የእርሱ ታሪክ ዛሬ የአንተም ሊሆን ይችላል።`
+      `የአይሲቲ መስራች ማይክል ኸድልስተን መጀመሪያ አካውንቱን ሲያጠፋ የነበረውን ስሜት አስብ። እርሱም ቢሆን ፍርሃት፣ ቁጭትና ስጋት ነበረበት። ነገር ግን ጥንካሬውን ያገኘው ከስህተቶቹ በመማር እና በየቀኑ chart ን በዲሲፕሊን በመተንተን ነው።`
     ] : [
-      `Let me tell you about a trader who stood exactly where you are standing. They had zero balance left, they felt the crushing weight of failure, and their family doubted them. But one night, they stopped chasing the Holy Grail. They locked their risk to 1%, focused entirely on the ICT Silver Bullet, and journaled every single mistake. That trader is now financially free. Today is the day you choose that path.`,
-      `Think about the legendary traders of history — they all faced massive liquidations and black swan events. What separated them from the 90% who failed? They documented their errors, embraced humility, and rebuilt their psychology piece by piece. Your breakthrough story is being written in this very moment of struggle.`
+      `Consider the legendary traders who lost everything before succeeding. Michael Huddleston, the founder of ICT, blew multiple accounts early in his journey. He felt the same pain, anger, and despair that you feel right now. But he didn't quit. He channeled that pain into discipline, studied the tape every day, and discovered his ultimate edge.`,
+      `There is a story of a turtle trader who lost three major challenges in a row. His peers laughed at him. But he kept his journal meticulous, kept his risk to exactly 1%, and stayed quiet. Within two years, he was managing over ten million dollars in institutional assets. The secret was not a magical strategy; it was iron-clad psychological consistency.`
     ]
   };
 
-  // 3. ACTIONABLE METRICS INJECTIONS
-  const metricsInjectionsEn = [
-    `Currently, you have logged ${totalTrades} trades on ONECTRADES. Your discipline rate stands at ${disciplineScore}%. Every single trade is a bricks-and-mortar step toward clinical mastery. On this challenge day ${challengeDay}, look closely at your data.`,
-    `On challenge day ${challengeDay}, with ${totalTrades} total logged trials and a discipline score of ${disciplineScore}%, you are holding the mirrors to your behavior. Do not hide from these numbers — they represent your path to freedom.`,
-    `Look at your current metrics: ${totalTrades} total records, and a ${disciplineScore}% execution accuracy. The data does not lie. It is telling you exactly which leaks to plug next. Let us get to work.`
-  ];
+  const selectRandom = (arr: any[]) => {
+    if (!arr || arr.length === 0) return "";
+    return arr[Math.floor(Math.random() * arr.length)];
+  };
+
+  const openingsForMood = openings[mood] || openings['starting the day'];
+  const stylesForStyle = styles[style] || styles['calm and wise'];
+
+  const openingSelected = selectRandom(openingsForMood);
+  const bodySelected = selectRandom(stylesForStyle);
 
   const metricsInjectionsAm = [
-    `እስካሁን በ ONECTRADES ላይ ${totalTrades} ትሬዶችን መዝግበሃል። የአንተ የዲሲፕሊን ስራ ደረጃ ${disciplineScore}% ነው። እያንዳንዱ ትሬድ ወደ ላቀ ብቃት የምታደርገው ዝግጅት ነው። በዚህ በፈተና ጉዞህ ቀን ${challengeDay} ላይ እራስህን በሚገባ ፈትሽ።`,
-    `በዚህ በፈተና ጉዞህ ቀን ${challengeDay} ላይ፣ በጠቅላላው ${totalTrades} ትሬዶችን በመመዝገብ እና ${disciplineScore}% የዲሲፕሊን ነጥብ በማምጣት ሂደት ውስጥ ነህ። ይህ ቁጥር ያሳየኸውን ጥረት እና ልታሻሽለው የሚገባውን ያመለክታል።`,
-    `አሁን ያሉህን ቁጥሮች ተመልከት፡ ጠቅላላ ትሬድ ${totalTrades}፣ እንዲሁም ${disciplineScore}% ዲሲፕሊን። ቁጥሮች እውነቱን ይናገራሉ። የትኛውን ስህተት አሁኑኑ ማስተካከል እንዳለብህ ያሳዩሃል።`
+    `የእርስዎ አጠቃላይ ትሬዶች ${totalTrades} ደርሰዋል። በአሁኑ ጊዜ የዲሲፕሊን ውጤትዎ ${disciplineScore}% ነው። በፈተና ቀን ${challengeDay} ላይ ይገኛሉ። ይህ ቁጥር የስራዎ ውጤት መሆኑን አውቀው ራስዎን ያሻሽሉ።`,
+    `እስካሁን ${totalTrades} ትሬዶችን አከናውነዋል። በዲሲፕሊን ረገድ ${disciplineScore}% ውጤት አስመዝግበዋል። ፈተናውን በደረጃ ${challengeDay} ላይ እያሳለፉ ነው። ይህንን ቁጥር ወደ ላይ ከፍ ለማድረግ ህጎችን በጥብቅ ያክብሩ።`
   ];
 
-  // 4. CLOSURES by Style
+  const metricsInjectionsEn = [
+    `Currently, your database records show a total of ${totalTrades} trades executed, with a discipline rate of ${disciplineScore}%. You are on Day ${challengeDay} of your trading challenge. Keep pushing these metrics higher.`,
+    `You have completed ${totalTrades} trades with a discipline level of ${disciplineScore}%. Day ${challengeDay} of the challenge is in progress. The data doesn't lie; keep focusing on disciplined execution.`
+  ];
+
   const closures: Record<string, string[]> = {
     'intense and powerful': isAm ? [
-      "አሁኑኑ ስክሪኑን ዝጋና ከመቀመጫህ ተነሳ! ህጎችህን አክብር፣ አካውንትህን ጠብቅ፣ እና እንደ እውነተኛ የገበታ አንበሳ ነገ ተመለስ። ሂድ!",
-      "ምንም ሰበብ አይሰራም! ዛሬ ህግ ካላከበርክ ነገ ገበያው ይቀጣሃል። አሁኑኑ እጅህን አንሳና በቀጣዩ ትሬድህ ላይ የብረት ዲሲፕሊንህን አሳይ!"
+      "አሁኑኑ ስክሪኑን ዝጋና ውጣ! ነገ በታላቅ የዲሲፕሊን ኃይል እንገናኛለን። ONECTRADES ከጎንህ ነው!",
+      "ተነስና ህጎችህን አክብር! ዛሬን በድል እናጠናቅቃለን።"
     ] : [
-      "Shut down your platform right now! Protect your capital like your life depends on it, and return tomorrow as an absolute market beast. Move!",
-      "No excuses! No exceptions! Execute your next trade with clinical precision and make discipline your only priority. Let's conquer this."
+      "Shut down the charts right now and walk away! Tomorrow we execute with iron-clad discipline. ONECTRADES is in your corner!",
+      "Rise up, respect your stops, and let's dominate the next session with absolute consistency!"
     ],
     'calm and wise': isAm ? [
-      "በሰላም ለእረፍት ሂድ። ገበያው ፈጽሞ አይጠፋም። ራስህን አክብር፣ አእምሮህን ጠብቅ፣ ሰላም ሁን።",
-      "ረጅሙን ጉዞ አስብ። ዛሬ ድሉ የትዕግስትህ ውጤት ነው። በረጋ አእምሮ ነገ እንገናኛለን።"
+      "ረጋ በል፣ ትዕግስት የትሬዲንግ ትልቁ ምሥጢር ነው። መልካም ምሽት።",
+      "ራስህን ሁልጊዜ በረጋ መንፈስ ጠብቅ። ነገ አዲስ ዕድል ይዞ ይመጣል።"
     ] : [
-      "Shut the charts down and rest in complete peace. The setups will return tomorrow. Respect your mind, respect your time.",
-      "Play the long game. Trust the law of large numbers. Peace be with you as you close the workspace for today."
+      "Stay calm, stay detached, and let the edge play out over the next one thousand trades. Have a serene day.",
+      "Embrace the quiet. Tomorrow is another beautiful opportunity to execute with total peace of mind."
     ],
     'story-based': isAm ? [
-      "ይህ ታሪክ ዛሬ በአንተ ላይ እየተፈጸመ ነው። ነገ ታሪክህን ለመቀየር ዛሬ ታማኝ ትሬደር ሁን።",
-      "የስኬትህ መስራች አንተ ራስህ ነህ። ዛሬ የምትወስናት ዲሲፕሊን የነገውን ታሪክ ይወስነዋል።"
+      "ታሪኩ የሚያስተምረን ጽናት እና ዲሲፕሊን ብቻ እንደሚያሸንፉ ነው። ጉዞህን ቀጥል!",
+      "ከዚህ ታሪክ በመነሳት ዛሬ አዲስ ውሳኔ ወስነህ በዲሲፕሊን መመራት ጀምር።"
     ] : [
-      "Your epic breakthrough story is being forged right now in the furnace of today's discipline. Make it legendary.",
-      "The pen is in your hands. Write a story of absolute resilience, starting with your next single market clean execution."
+      "The lesson is simple: those who master their minds win the game. Commit to the process today.",
+      "Let this story be your wake-up call. Discipline is not a restriction; it is your ultimate freedom."
     ]
   };
 
-  // COMBINATORIAL GENERATION SELECTION
-  // Use a pseudo-random hash based on variables to make the speech feel organic but consistent optionally,
-  // or simply use random arrays math. Let's use standard random array math so every single click gives a highly fresh distinct combination!
-  
-  const selectRandom = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
-
-  const openingSelected = selectRandom(openings[mood] || openings['starting the day']);
-  const styleList = styles[style] || styles['calm and wise'];
-  const bodySelected = selectRandom(styleList);
-  
   const injectSelected = isAm 
     ? selectRandom(metricsInjectionsAm) 
     : selectRandom(metricsInjectionsEn);
 
   const closureSelected = selectRandom(closures[style] || closures['calm and wise']);
 
-  // Format with high spatial typography & beautiful paragraphs
   return `${openingSelected}
 
 ${bodySelected}
@@ -201,52 +195,414 @@ ${injectSelected}
 ${closureSelected}`;
 }
 
-/**
- * Web Speech API Voice Synthesis Core
- * Speaks the motivational speech in the correct native language locale (am-ET or en-US)
- */
-export function speakText(text: string, lang: string): void {
-  if (typeof window === 'undefined' || !window.speechSynthesis) {
-    console.warn("Speech synthesis is not supported in this browser environment.");
-    return;
+// Global window tracks for playing fallback or custom premium tts
+let activeAudio: HTMLAudioElement | null = null;
+
+export function stopSpeaking(): void {
+  if (typeof window === 'undefined') return;
+
+  // Cancel Web Speech API
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
   }
 
-  try {
-    // Cancel any ongoing speech to prevent overlapping audio
-    window.speechSynthesis.cancel();
+  // Cancel any active audio elements or background tracks
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.src = "";
+    } catch (e) {}
+    activeAudio = null;
+  }
 
-    // Clean up text slightly to make pronunciation smoother (e.g., remove emojis from vocal path)
-    const cleanText = text.replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g, '');
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    
-    // Set language locale correctly
-    utterance.lang = lang === 'am' ? 'am-ET' : 'en-US';
-
-    // Retrieve compatible native voice
-    if (window.speechSynthesis.getVoices) {
-      const voices = window.speechSynthesis.getVoices();
-      const targetLang = lang === 'am' ? 'am-ET' : 'en-US';
-
-      // Attempt matching exact locale, then base language prefix
-      let voice = voices.find(v => v.lang === targetLang || v.lang.replace('_', '-').toLowerCase() === targetLang.toLowerCase());
-      if (!voice) {
-        voice = voices.find(v => v.lang.toLowerCase().startsWith(lang === 'am' ? 'am' : 'en'));
-      }
-
-      if (voice) {
-        utterance.voice = voice;
-      }
-    }
-
-    // Set stable parameters for natural and authoritative tone
-    utterance.rate = lang === 'am' ? 0.90 : 0.95; // Amharic sounds better slightly slower
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-
-    window.speechSynthesis.speak(utterance);
-  } catch (err) {
-    console.warn("Speech synthesis failed to execute:", err);
+  if ((window as any)._octActiveAudios) {
+    (window as any)._octActiveAudios.forEach((audio: HTMLAudioElement) => {
+      try {
+        audio.pause();
+        audio.src = "";
+      } catch (e) {}
+    });
+    (window as any)._octActiveAudios = [];
   }
 }
 
+function splitTextIntoChunks(text: string): string[] {
+  // Split on sentence boundaries, keeping the punctuation
+  // Amharic full stop: ።, English: ., !, ?
+  // Also split on newlines
+  const regex = /([^።.!?\n]+[።.!?\n]*)/g;
+  const rawParts = text.match(regex) || [text];
+  
+  const chunks: string[] = [];
+  let currentChunk = "";
+  
+  for (let part of rawParts) {
+    part = part.trim();
+    if (!part) continue;
+    
+    // If a single part is extremely long, split it by commas/Amharic commas or spaces
+    if (part.length > 150) {
+      const subParts = part.split(/([,፣;:\s]+)/);
+      for (const sub of subParts) {
+        if (!sub.trim()) continue;
+        if ((currentChunk + " " + sub).length > 150) {
+          if (currentChunk.trim()) {
+            chunks.push(currentChunk.trim());
+          }
+          currentChunk = sub;
+        } else {
+          currentChunk += (currentChunk ? " " : "") + sub;
+        }
+      }
+    } else {
+      if ((currentChunk + " " + part).length > 150) {
+        if (currentChunk.trim()) {
+          chunks.push(currentChunk.trim());
+        }
+        currentChunk = part;
+      } else {
+        currentChunk += (currentChunk ? " " : "") + part;
+      }
+    }
+  }
+  
+  if (currentChunk.trim()) {
+    chunks.push(currentChunk.trim());
+  }
+  
+  return chunks;
+}
+
+function playGoogleTTS(
+  text: string,
+  lang: string,
+  style: string = "intense and powerful",
+  profile: string = "Standard",
+  apiKey?: string
+): void {
+  if (typeof window === 'undefined') return;
+
+  // Clean emojis out of pronunciation string
+  const cleanText = text.replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g, '');
+
+  const chunks = splitTextIntoChunks(cleanText);
+
+  if (chunks.length === 0) return;
+
+  if (!(window as any)._octActiveAudios) {
+    (window as any)._octActiveAudios = [];
+  }
+
+  let index = 0;
+  let fallbackTriggered = false;
+  
+  // Set up Web Audio API to process the sound into a deep, pleasant male voice
+  let audioCtx: AudioContext | null = null;
+  try {
+    const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (AudioCtxClass) {
+      audioCtx = new AudioCtxClass();
+    }
+  } catch (e) {
+    console.warn("Web Audio Context not supported or allowed:", e);
+  }
+
+  const triggerFallback = () => {
+    if (fallbackTriggered) return;
+    fallbackTriggered = true;
+    console.warn("Premium voice player failed. Falling back immediately to browser SpeechSynthesis.");
+    
+    // Clean up active audio context if any
+    if (audioCtx && audioCtx.state !== 'closed') {
+      audioCtx.close().catch(() => {});
+    }
+    
+    // Stop any scheduled chunks
+    stopSpeaking();
+    
+    // Speak using local speech synthesis
+    playBrowserFallback(text, lang, profile);
+  };
+
+  // Define voice profile playback settings
+  let playbackRateVal = 1.0;
+  let filterFreq = 1400;
+  let bassBoostFreq = 130;
+  let bassBoostGain = 6;
+  let bassBoostQ = 1.0;
+
+  if (profile === "Deep/Authoritative") {
+    playbackRateVal = 0.83; // Deliberate and highly commanding pacing
+    filterFreq = 1000;      // Lower cut for high-pitched elements
+    bassBoostFreq = 95;     // Extra deep chest resonating zone
+    bassBoostGain = 12;     // Significant boost for rich male warmth
+    bassBoostQ = 1.2;
+  } else if (profile === "Emotive") {
+    playbackRateVal = 0.77; // Slow cinematic, passionate speed
+    filterFreq = 1550;
+    bassBoostFreq = 140;
+    bassBoostGain = 4;
+    bassBoostQ = 0.8;
+  }
+
+  const playNext = () => {
+    if (index >= chunks.length) {
+      if (audioCtx && audioCtx.state !== 'closed') {
+        audioCtx.close().catch(() => {});
+      }
+      return;
+    }
+    const txt = chunks[index];
+    const encodedText = encodeURIComponent(txt);
+    const encodedStyle = encodeURIComponent(style);
+    const encodedProfile = encodeURIComponent(profile);
+    const apiKeyParam = apiKey ? `&apiKey=${encodeURIComponent(apiKey)}` : "";
+    
+    // Call our server endpoint with style, profile, and apiKey parameters to utilize Gemini model or fallback to premium male translation audio
+    const url = `/api/tts?q=${encodedText}&tl=${lang}&style=${encodedStyle}&profile=${encodedProfile}${apiKeyParam}`;
+    
+    let triedWithoutWebAudio = false;
+
+    const startPlayback = (useWebAudio: boolean) => {
+      const audio = new Audio(url);
+      
+      // Inject dynamic playback rate
+      audio.defaultPlaybackRate = playbackRateVal;
+      audio.playbackRate = playbackRateVal;
+
+      if (useWebAudio) {
+        audio.crossOrigin = "anonymous"; // Safe for Web Audio API modification
+      }
+      (window as any)._octActiveAudios.push(audio);
+      activeAudio = audio;
+
+      if (useWebAudio && audioCtx) {
+        try {
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const source = audioCtx.createMediaElementSource(audio);
+          
+          // Lowpass filter to cut out the tinny high frequencies of the voice (makes it warm & smooth)
+          const lowpass = audioCtx.createBiquadFilter();
+          lowpass.type = "lowpass";
+          lowpass.frequency.setValueAtTime(filterFreq, audioCtx.currentTime);
+          
+          // Bass boost filter to elevate deep chest frequencies of a masculine tone
+          const bassBoost = audioCtx.createBiquadFilter();
+          bassBoost.type = "peaking";
+          bassBoost.frequency.setValueAtTime(bassBoostFreq, audioCtx.currentTime);
+          bassBoost.Q.setValueAtTime(bassBoostQ, audioCtx.currentTime);
+          bassBoost.gain.setValueAtTime(bassBoostGain, audioCtx.currentTime);
+          
+          source.connect(lowpass);
+          lowpass.connect(bassBoost);
+          bassBoost.connect(audioCtx.destination);
+        } catch (err) {
+          console.warn("Could not connect Web Audio nodes, will play direct audio:", err);
+        }
+      }
+
+      audio.onended = () => {
+        index++;
+        playNext();
+      };
+
+      audio.onerror = (e) => {
+        console.warn(`TTS stream chunk playback error (WebAudio=${useWebAudio}):`, e);
+        if (useWebAudio && !triedWithoutWebAudio) {
+          triedWithoutWebAudio = true;
+          console.log("Retrying playing direct raw stream without WebAudio filter processing...");
+          try { audio.pause(); } catch (pErr) {}
+          startPlayback(false); // Play without Web Audio context/CORS restrictions
+        } else {
+          if (lang === "en" || index === 0) {
+            triggerFallback();
+          } else {
+            index++;
+            playNext();
+          }
+        }
+      };
+
+      audio.play().catch(err => {
+        console.warn(`Audio play catch error (WebAudio=${useWebAudio}):`, err);
+        if (useWebAudio && !triedWithoutWebAudio) {
+          triedWithoutWebAudio = true;
+          console.log("Retrying playing direct raw stream without WebAudio processing...");
+          startPlayback(false);
+        } else {
+          if (lang === "en" || index === 0) {
+            triggerFallback();
+          }
+        }
+      });
+    };
+
+    startPlayback(false);
+  };
+
+  playNext();
+}
+
+function playBrowserFallback(text: string, lang: string, profile: string = "Standard"): void {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+
+  try {
+    const cleanText = text.replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g, '');
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    
+    let targetLang = "en-US";
+    if (lang === "am") targetLang = "am-ET";
+    else if (lang === "de") targetLang = "de-DE";
+    else if (lang.includes("-")) targetLang = lang;
+    else targetLang = `${lang}-${lang.toUpperCase()}`;
+    utterance.lang = targetLang;
+
+    let selectedVoice: SpeechSynthesisVoice | null = null;
+    let useEmotiveFallback = false;
+
+    if (window.speechSynthesis.getVoices) {
+      const voices = window.speechSynthesis.getVoices();
+      
+      // High-quality natural human-like voice selection heuristic
+      const scoredVoices = voices.map(v => {
+        let score = 0;
+        const nameLower = v.name.toLowerCase();
+        const langLower = v.lang.toLowerCase();
+
+        // Exact language/locale matching is paramount
+        const isLangMatch = langLower.startsWith(lang.toLowerCase());
+        if (!isLangMatch) {
+          return { voice: v, score: -1000, isRobotic: false };
+        }
+
+        // Base points for language match
+        score += 100;
+
+        // Specific super-boosts for explicitly requested high-quality neural/natural voice identifiers
+        if (nameLower.includes("google deutsch")) {
+          score += 300;
+        }
+        if (nameLower.includes("microsoft david")) {
+          score += 300;
+        }
+        if (nameLower.includes("google us english") || nameLower.includes("google us")) {
+          score += 250;
+        }
+
+        // Prioritize natural/neural human voices
+        if (nameLower.includes("natural") || nameLower.includes("neural") || nameLower.includes("premium") || nameLower.includes("multilingual")) {
+          score += 150;
+        }
+        if (nameLower.includes("google") || nameLower.includes("apple") || nameLower.includes("wave")) {
+          // Google and Apple neural/high-quality voices
+          score += 100;
+        }
+
+        // Deep warm male vocal signatures are preferred for OneCTrades psychological coaching
+        const maleKeywords = ["david", "mark", "george", "ravi", "male", "guy", "james", "daniel", "premium male", "natural male"];
+        if (maleKeywords.some(keyword => nameLower.includes(keyword))) {
+          score += 50;
+        }
+
+        // Penalize synthetic robotic-sounding systems
+        let isRobotic = false;
+        const roboticKeywords = ["espeak", "synthetic", "robot", "zira", "hazel", "classic", "festival", "mbrola", "sampler"];
+        if (roboticKeywords.some(keyword => nameLower.includes(keyword))) {
+          score -= 80;
+          isRobotic = true;
+        }
+
+        return { voice: v, score, isRobotic };
+      });
+
+      // Filter and sort by score descending
+      const matchingVoices = scoredVoices.filter(item => item.score > 0);
+      matchingVoices.sort((a, b) => b.score - a.score);
+
+      if (matchingVoices.length > 0) {
+        selectedVoice = matchingVoices[0].voice;
+        // Trigger emotive fallback adjustments if best voice is marked robotic or is a known high-pitch system
+        if (matchingVoices[0].isRobotic || selectedVoice.name.toLowerCase().includes("zira")) {
+          useEmotiveFallback = true;
+        }
+      }
+    }
+
+    if (selectedVoice) {
+      utterance.voice = selectedVoice;
+      console.log(`[TTS Fallback] Selected prioritized human voice: ${selectedVoice.name} (RoboticFallbackActive=${useEmotiveFallback})`);
+    } else {
+      console.log(`[TTS Fallback] No specific matching voice list retrieved yet. Applying emotive fallback defaults...`);
+      useEmotiveFallback = true;
+    }
+
+    // Configure speed rate, pitch and emotive breathing spaces
+    let rate = lang === "am" ? 0.90 : 0.92;
+    let pitch = 0.90;
+    let extraPauses = false;
+    let deepPauses = false;
+
+    if (profile === "Deep/Authoritative") {
+      rate = lang === "am" ? 0.76 : 0.80;
+      pitch = 0.65; // Lower pitch for maximum depth
+      extraPauses = true;
+    } else if (profile === "Emotive") {
+      rate = lang === "am" ? 0.70 : 0.74; // Slower, highly passionate pace
+      pitch = 0.82; // Warm low-frequency boost
+      deepPauses = true;
+    } else {
+      // Standard
+      if (useEmotiveFallback) {
+        rate = lang === "am" ? 0.80 : 0.84;
+        pitch = 0.84;
+        extraPauses = true;
+      } else {
+        rate = lang === "am" ? 0.90 : 0.92;
+        pitch = 0.90;
+      }
+    }
+
+    utterance.rate = rate;
+    utterance.pitch = pitch;
+
+    if (deepPauses) {
+      const expressiveText = cleanText
+        .replace(/([.!?።])/g, "$1 ... ... ")
+        .replace(/([,፣])/g, "$1 .. .. ");
+      utterance.text = expressiveText;
+    } else if (extraPauses) {
+      const expressiveText = cleanText
+        .replace(/([.!?።])/g, "$1 ... ")
+        .replace(/([,፣])/g, "$1 .. ");
+      utterance.text = expressiveText;
+    }
+
+    utterance.volume = 1.0;
+    window.speechSynthesis.speak(utterance);
+  } catch (err) {
+    console.warn("[TTS Fallback] Native browser speech synthesis failed:", err);
+  }
+}
+
+export function speakText(
+  text: string,
+  lang: string,
+  style: string = "intense and powerful",
+  profile: string = "Standard",
+  apiKey?: string
+): void {
+  if (typeof window === 'undefined') return;
+
+  try {
+    // Stop any currently active speech/audio
+    stopSpeaking();
+
+    // Use high-fidelity Gemini server-side route for both Amharic and English
+    playGoogleTTS(text, lang, style, profile, apiKey);
+  } catch (err) {
+    console.warn("Premium voice speakText initialization failed, using browser fallback:", err);
+    playBrowserFallback(text, lang, profile);
+  }
+}

@@ -55,6 +55,7 @@ export interface TranslationDict {
   about?: string;
   settings?: string;
   admin?: string;
+  pdfs?: string;
 }
 
 export const TRANSLATIONS: Record<string, TranslationDict> = {
@@ -80,6 +81,7 @@ export const TRANSLATIONS: Record<string, TranslationDict> = {
     about: 'ℹ️ About & FAQ',
     settings: '⚙️ Settings',
     admin: '🛠️ Admin Panel',
+    pdfs: "📄 PDF'S Documents",
   },
   am: {
     dashboard: '📊 ዳሽቦርድ', tradelog: '📋 ትሬድ ሎግ', weekly: '📅 የሳምንት ማጠቃለያ',
@@ -103,6 +105,7 @@ export const TRANSLATIONS: Record<string, TranslationDict> = {
     about: 'ℹ️ ስለ እኛ & ድጋፍ (Support)',
     settings: '⚙️ ቅንብሮች (Settings)',
     admin: '🛠️ የአስተዳዳሪ ክፍል (Control)',
+    pdfs: "📄 ፒዲኤፍ ፋይሎች (PDF'S)",
   },
   om: {
     dashboard: '📊 Fuula Duraatii', tradelog: '📋 Galmee Daldalaa', weekly: '📅 Cuunfaa Torbee',
@@ -126,6 +129,7 @@ export const TRANSLATIONS: Record<string, TranslationDict> = {
     about: 'ℹ️ Waa\'ee & Gargaarsa (Support)',
     settings: '⚙️ Qindaa\'inoota (Settings)',
     admin: '🛠️ Giddu-gala Bulchiinsaa (Control)',
+    pdfs: "📄 Sanadoota PDF'S",
   },
   ti: {
     dashboard: '📊 ዳሽቦርድ', tradelog: '📋 መዝገብ ንግዲ', weekly: '📅 ሳምናዊ ጸብጻብ',
@@ -149,6 +153,7 @@ export const TRANSLATIONS: Record<string, TranslationDict> = {
     about: 'ℹ️ ብዛዕባና & ሓገዝ (Support)',
     settings: '⚙️ ቅንብራት (Settings)',
     admin: '🛠️ ክፍሊ ምምሕዳር (Admin Panel)',
+    pdfs: "📄 ፒዲኤፍ ሰነዳት (PDF'S)",
   },
   yo: {
     dashboard: '📊 Ibi Akojọ', tradelog: '📋 Iwe Iṣowo', weekly: '📅 Akopọ Ọsẹ',
@@ -172,6 +177,7 @@ export const TRANSLATIONS: Record<string, TranslationDict> = {
     about: 'ℹ️ Nipa & Atilẹyin (Support)',
     settings: '⚙️ Awọn Eto (Settings)',
     admin: '🛠️ Igbimọ Alakoso (Admin Panel)',
+    pdfs: "📄 Awọn iwe aṣẹ PDF'S",
   }
 };
 
@@ -345,15 +351,22 @@ export const DICTIONARY: Record<string, Record<string, string>> = {
     en: "Position Size Calculator"
   },
   "Account Balance ($)": {
-    am: "የአካውንት ባላንስ ($)",
-    om: "Hambaa Herregaa ($)",
+    am: "የአካውንት መነሻ ገንዘብ ($)",
+    om: "Balance Herregaa ($)",
+    ti: "ዝተረፈ ሒሳብ ($)",
+    yo: "Iye Owo Akọọlẹ ($)",
+    en: "Account Balance ($)"
+  },
+  "የአካውንት መነሻ ገንዘብ ($)": {
+    am: "የአካውንት መነሻ ገንዘብ ($)",
+    om: "Balance Herregaa ($)",
     ti: "ዝተረፈ ሒሳብ ($)",
     yo: "Iye Owo Akọọlẹ ($)",
     en: "Account Balance ($)"
   },
   "የአካውንት ባላንስ ($)": {
-    am: "የአካውንት ባላንስ ($)",
-    om: "Hambaa Herregaa ($)",
+    am: "የአካውንት መነሻ ገንዘብ ($)",
+    om: "Balance Herregaa ($)",
     ti: "ዝተረፈ ሒሳብ ($)",
     yo: "Iye Owo Akọọlẹ ($)",
     en: "Account Balance ($)"
@@ -735,6 +748,223 @@ export const DICTIONARY: Record<string, Record<string, string>> = {
     ti: "ሓድሽ ስም የእትዉ",
     yo: "Fi orukọ olumulo titun kun",
     en: "Enter new username"
+  },
+  "Calculation Mode": {
+    am: "የሂሳብ ስሌት ሁኔታ",
+    om: "Akkaataa Herregaa (Calculation Mode)",
+    ti: "ዓይነት ስሌት",
+    yo: "Ipo Iṣiro",
+    en: "Calculation Mode"
+  },
+  "Enter stop loss in pips directly or derive it from price levels": {
+    am: "የስቶፕ-ሎስ ርቀትን በቀጥታ በፒፕስ ማስገባት ወይም በገበያ ዋጋ ማስላት ይችላሉ",
+    om: "Fageenya stop-loss qajeeltoodhaan piipsiin galchuu ykn gadi fageenya gatii irraa herreguu dandeessu",
+    ti: "ርሕቀት ስቶፕ-ሎስ ብፒፕስ የእትዉ ወይ ካብ ዋጋ ዕዳጋ ስላሕ",
+    yo: "Fi pips duro padanu si ibi taara tabi gba lati awọn ipele idiyele",
+    en: "Enter stop loss in pips directly or derive it from price levels"
+  },
+  "Simple Pips": {
+    am: "በፒፕስ (Simple Pips)",
+    om: "Pips Salphaa (Simple Pips)",
+    ti: "ቀሊል ፒፕስ",
+    yo: "Pips Rọrun",
+    en: "Simple Pips"
+  },
+  "Price Levels": {
+    am: "በዋጋ (Advanced Prices)",
+    om: "Sadarkaa Gatii (Price Levels)",
+    ti: "ደረጃታት ዋጋ",
+    yo: "Awọn ipele Iye",
+    en: "Price Levels"
+  },
+  "Risk % per trade": {
+    am: "የስጋት መጠን (%)",
+    om: "Hanga Riskii daldala tokkoo (%)",
+    ti: "ዓቐን ሓደጋ (%)",
+    yo: "Ewu % fun iṣowo",
+    en: "Risk % per trade"
+  },
+  "Asset Class": {
+    am: "የአሴት አይነት (Asset Class)",
+    om: "Akaakuu Reessorsii (Asset Class)",
+    ti: "ዓይነት ሃብቲ",
+    yo: "Ipele Ohun-ini",
+    en: "Asset Class"
+  },
+  "Changes standard pip resolution & value multipliers automatically": {
+    am: "የአሴት ምርጫው የፒፕስ እና ሎት ዋጋን በራስ-ሰር ያስተካክላል",
+    om: "Filannoon reessorsichaa gatii piipsii fi lootii ofumaan sirreessa",
+    ti: "ምርጫ ሃብቲ ንክብር ፒፕስን ሎትን ብባዕሉ ይእርም",
+    yo: "Ṣe atunṣe ipinnu pip boṣewa & awọn multipliers iye laifọwọyi",
+    en: "Changes standard pip resolution & value multipliers automatically"
+  },
+  "Stop loss (pips)": {
+    am: "ስቶፕ ሎስ በፒፕ (Stop Loss)",
+    om: "Stop loss (pips)",
+    ti: "ስቶፕ ሎስ (ፒፕስ)",
+    yo: "Duro padanu (pips)",
+    en: "Stop loss (pips)"
+  },
+  "Entry Price ($)": {
+    am: "የመግቢያ ዋጋ",
+    om: "Gatii Seensaa ($)",
+    ti: "ዋጋ ምእታው ($)",
+    yo: "Iye Wọle ($)",
+    en: "Entry Price ($)"
+  },
+  "Stop Loss Price ($)": {
+    am: "ስቶፕ ሎስ ዋጋ",
+    om: "Gatii Stop Loss ($)",
+    ti: "ዋጋ ስቶፕ ሎስ ($)",
+    yo: "Iye Duro Padanu ($)",
+    en: "Stop Loss Price ($)"
+  },
+  "Take Profit Price ($)": {
+    am: "ታርጌት ትርፍ ዋጋ",
+    om: "Gatii Take Profit ($)",
+    ti: "ዋጋ መኽሰብ ($)",
+    yo: "Iye Gba Èrè ($)",
+    en: "Take Profit Price ($)"
+  },
+  "Pip value ($ Standard Lot)": {
+    am: "የፒፕ ዋጋ ለአንድ ሎት (Pip Value for 1 Lot)",
+    om: "Gati Piippii (Standard Lot)",
+    ti: "ክብር ፒፕስ (ስእለ ሎት)",
+    yo: "Iye Pip (Standard Lot)",
+    en: "Pip value ($ Standard Lot)"
+  },
+  "Standardized to $10 for 1.0 Forex Lot": {
+    am: "ለአብዛኛዎቹ ጥንዶች $10 መደበኛ ነው",
+    om: "Cimdii baay'eef standardiin isaa $10 dha",
+    ti: "ንመብዛሕትኦም ጽምድታት $10 ልሙድ እዩ",
+    yo: "Ṣe deede si $10 fun 1.0 Forex Loti",
+    en: "Standardized to $10 for 1.0 Forex Lot"
+  },
+  "Target RR Ratio": {
+    am: "ታርጌት አር-አር (Target RR)",
+    om: "Target RR Ratio",
+    ti: "ታርጌት RR ሬሾ",
+    yo: "Ipin RR Ibi-afẹde",
+    en: "Target RR Ratio"
+  },
+  "Calculated RR Ratio": {
+    am: "የስሌት አር-አር (Calculated RR)",
+    om: "Riskii fi Bu'aa Hameera",
+    ti: "ዝተጸባጸበ RR ሬሾ",
+    yo: "Ipin RR ti a ṣe iṣiro",
+    en: "Calculated RR Ratio"
+  },
+  "Derived dynamically from price levels": {
+    am: "በመግቢያ እና ስቶፕ ሎስ ዋጋ በራስ-ሰር የተገኘ",
+    om: "Ofumaan sadarkaa gatii irraa kan argame",
+    ti: "ብባዕሉ ካብ ዋጋ ደረጃታት ዝተረኽበ",
+    yo: "Gba lati awọn ipele idiyele laifọwọyi",
+    en: "Derived dynamically from price levels"
+  },
+  "Daily Max Loss Limit (%)": {
+    am: "ዕለታዊ ከፍተኛ የኪሳራ ገደብ (%)",
+    om: "Hanga Kisaaraa Guyyaatti (%)",
+    ti: "ዕለታዊ ዝለዓለ ክሳራ (%)",
+    yo: "Ewu Pipadanu Ti O Pọju Lojoojumọ (%)",
+    en: "Daily Max Loss Limit (%)"
+  },
+  "Your strategic rule base protective ceiling": {
+    am: "ዕለታዊ የኪሳራ ገደብ እንዳያልፉ ይጠብቃል",
+    om: "Gadi-buaa kisaaraa guyyaa kee ittisa",
+    ti: "ዕለታዊ ክሳራ ከይበዝሕ ይከላኸል",
+    yo: "Aja aabo ofin ilana rẹ",
+    en: "Your strategic rule base protective ceiling"
+  },
+  "Calculated Lot Size": {
+    am: "የተሰላ የሎት መጠን (Calculated Lots)",
+    om: "Hanga Lootii Hameera",
+    ti: "ዝተጸባጸበ ዓቐን ሎት",
+    yo: "Iwọn Loti Ti a Ṣe iṣiro",
+    en: "Calculated Lot Size"
+  },
+  "Risk Amount": {
+    am: "የስጋት መጠን በዶላር",
+    om: "Hanga Riskii ($)",
+    ti: "ዓቐን ሓደጋ",
+    yo: "Iye Ewu",
+    en: "Risk Amount"
+  },
+  "Potential Reward": {
+    am: "ሊገኝ የሚችል ትርፍ",
+    om: "Bu'aa Argamu Danda'u",
+    ti: "ክረክብ ዝኽእል ረብሓ",
+    yo: "Èrè To Le Jẹ",
+    en: "Potential Reward"
+  },
+  "Risk-to-Reward ratio": {
+    am: "የስጋት-ወደ-ትርፍ መጠን (Risk-to-Reward Ratio)",
+    om: "Riskii fi Bu'aa (RR Ratio)",
+    ti: "ሬሾ ሓደጋን ረብሓን",
+    yo: "Ipin Ewu-si-Èrè",
+    en: "Risk-to-Reward ratio"
+  },
+  "Broker Terminal Sizing Matrix": {
+    am: "የተለያዩ የሎት መጠኖች ዝርዝር (Lot Sizing Matrix)",
+    om: "Tarree Hanga Lootii",
+    ti: "ዝርዝር ዓቐን ሎት",
+    yo: "Matrix Iwọn Loti ebute",
+    en: "Broker Terminal Sizing Matrix"
+  },
+  "Standard Lots (100k)": {
+    am: "መደበኛ ሎት (Standard Lots)",
+    om: "Standard Lots (100k)",
+    ti: "ልሙድ ሎት (100k)",
+    yo: "Standard Loti (100k)",
+    en: "Standard Lots (100k)"
+  },
+  "Mini Lots (10k)": {
+    am: "ሚኒ ሎት (Mini Lots)",
+    om: "Mini Lots (10k)",
+    ti: "ሚኒ ሎት (10k)",
+    yo: "Mini Loti (10k)",
+    en: "Mini Lots (10k)"
+  },
+  "Micro Lots (1k)": {
+    am: "ማይክሮ ሎት (Micro Lots)",
+    om: "Micro Lots (1k)",
+    ti: "ማይክሮ ሎት (1k)",
+    yo: "Micro Loti (1k)",
+    en: "Micro Lots (1k)"
+  },
+  "Survival Buffer": {
+    am: "የመከላከያ ሰሌዳ (Survival Buffer)",
+    om: "Survival Buffer",
+    ti: "መከላኸሊ ሰሌዳ",
+    yo: "Ipa Aabo Iwalaaye",
+    en: "Survival Buffer"
+  },
+  "CRITICAL RISK WARNING: Single Trade Violates Daily Max Loss Limit!": {
+    am: "አስጊ ደረጃ! ይህ ትሬድ ዕለታዊ የኪሳራ ገደብዎን ይጥሳል",
+    om: "Akeekkachiisa Riskii: Daldalli kun kisaaraa guyyaa kee ni dabarsa",
+    ti: "ጠንቃቐ! እዚ ንግዲ እዚ ነቲ ዕለታዊ ዝለዓለ ክሳራ ይጥሕስ ኣሎ",
+    yo: "IKILO EWU PATAKI: Iṣowo Kan Violated Iwọn Pipadanu Ti O Pọju Lojoojumọ!",
+    en: "CRITICAL RISK WARNING: Single Trade Violates Daily Max Loss Limit!"
+  },
+  "Your calculated risk per trade is equal to or greater than your total protective daily maximum loss threshold. Do not take this trade.": {
+    am: "የዚህ ትሬድ ስጋት ከመደበኛው የኪሳራ ገደብ በላይ ነው። ይህንን ትሬድ መውሰድ አይመከርም።",
+    om: "Riskii herregame hanga kisaaraa kee dabarsee jira. Daldala kana hin jalaqabin.",
+    ti: "ሓደጋ እዚ ንግዲ እዚ ካብቲ ዕለታዊ ናይ ክሳራ ገደብ ንላዕሊ እዩ። እዚ ንግዲ እዚ ኣይመከርን።",
+    yo: "Ewu ti o fojusi fun iṣowo kan jẹ dọgba tabi tobi ju ala pipadanu aabo rẹ. Maṣe mu iṣowo yii.",
+    en: "Your calculated risk per trade is equal to or greater than your total protective daily maximum loss threshold. Do not take this trade."
+  },
+  "Aggressive Leverage Notice": {
+    am: "ከፍተኛ የስጋት መጠን ማስጠንቀቂያ",
+    om: "Akeekkachiisa Leverage Ol'aanaa",
+    ti: "ምልክታ ልዑል ሌቨሬጅ",
+    yo: "Akiyesi Leverage Olona",
+    en: "Aggressive Leverage Notice"
+  },
+  "Your trade risk exceeds the professional 2% ceiling. Conserving capital ensures you can survive multi-day drawdown periods and execute consecutive snipes.": {
+    am: "የአንድ ትሬድ ስጋት ከ 2% በላይ ነው። ኪሳራዎች ቢከተሉ አካውንትዎን በፍጥነት ሊያሳጡ ስለሚችሉ መጠኑን እንዲቀንሱ ይመከራል።",
+    om: "Riskii daldalaa kee professional 2% ol ta'eera. Capital eeggachuun kufaatii daldala sitti mijeessa.",
+    ti: "ሓደጋ እዚ ንግዲ እዚ ካብ 2% ንላዕሊ እዩ። ነቲ ካፒታልካ ብምዕቃብ ነዊሕ ክሳራታት ክትጻወር ትኽእል ኢኻ።",
+    yo: "Ewu iṣowo rẹ kọja 2% oke ti o mọye. Fifipamọ olu-ilu rẹ ṣe idaniloju pe o le yege awọn akoko pipadanu.",
+    en: "Your trade risk exceeds the professional 2% ceiling. Conserving capital ensures you can survive multi-day drawdown periods and execute consecutive snipes."
   }
 };
 

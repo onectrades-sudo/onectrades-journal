@@ -1,33 +1,149 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { compressImage } from '../utils/imageCompressor';
-import { Lock, Mail, Phone, User, Key, KeyRound, Sparkles, RefreshCw, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, Phone, User, Key, KeyRound, Sparkles, RefreshCw, Eye, EyeOff, TrendingUp } from 'lucide-react';
 import { doc, getDoc, collection, setDoc, updateDoc, getDocs, query, where } from 'firebase/firestore';
 import emailjs from '@emailjs/browser';
 import { BrandLogo } from './BrandLogo';
+import { useAuth } from './AuthContext';
 
 interface AuthOverlayProps {
   db: any;
   onGrantAccess: (profile: any) => void;
   userEmail: string; // From runtime environment metadata
+  initialView?: 'access' | 'login' | 'setup' | 'forgot' | 'reset-otp' | 'new-pwd' | 'otp' | 'pending';
+  onClose?: () => void;
+  lang?: string;
 }
 
-const COUNTRIES = [
-  { code: '+251', flag: '🇪🇹', name: 'Ethiopia' },
-  { code: '+1', flag: '🇺🇸', name: 'USA/Canada' },
-  { code: '+44', flag: '🇬🇧', name: 'UK' },
-  { code: '+971', flag: '🇦🇪', name: 'UAE' },
-  { code: '+966', flag: '🇸🇦', name: 'Saudi Arabia' },
-  { code: '+974', flag: '🇶🇦', name: 'Qatar' },
-  { code: '+27', flag: '🇿🇦', name: 'South Africa' },
-  { code: '+254', flag: '🇰🇪', name: 'Kenya' },
-  { code: '+49', flag: '🇩🇪', name: 'Germany' },
-  { code: '+33', flag: '🇫🇷', name: 'France' },
-  { code: '+46', flag: '🇸🇪', name: 'Sweden' },
+const COUNTRIES_RAW = [
+  { code: '+251', flag: '🇪🇹', iso: 'ET' },
+  { code: '+1', flag: '🇺🇸', iso: 'US' },
+  { code: '+1', flag: '🇨🇦', iso: 'CA' },
+  { code: '+44', flag: '🇬🇧', iso: 'GB' },
+  { code: '+971', flag: '🇦🇪', iso: 'AE' },
+  { code: '+966', flag: '🇸🇦', iso: 'SA' },
+  { code: '+974', flag: '🇶🇦', iso: 'QA' },
+  { code: '+27', flag: '🇿🇦', iso: 'ZA' },
+  { code: '+254', flag: '🇰🇪', iso: 'KE' },
+  { code: '+49', flag: '🇩🇪', iso: 'DE' },
+  { code: '+33', flag: '🇫🇷', iso: 'FR' },
+  { code: '+46', flag: '🇸🇪', iso: 'SE' },
+  { code: '+291', flag: '🇪🇷', iso: 'ER' },
+  { code: '+249', flag: '🇸🇩', iso: 'SD' },
+  { code: '+253', flag: '🇩🇯', iso: 'DJ' },
+  { code: '+252', flag: '🇸🇴', iso: 'SO' },
+  { code: '+91', flag: '🇮🇳', iso: 'IN' },
+  { code: '+86', flag: '🇨🇳', iso: 'CN' },
+  { code: '+81', flag: '🇯🇵', iso: 'JP' },
+  { code: '+61', flag: '🇦🇺', iso: 'AU' },
+  { code: '+55', flag: '🇧🇷', iso: 'BR' },
+  { code: '+7', flag: '🇷🇺', iso: 'RU' },
+  { code: '+234', flag: '🇳🇬', iso: 'NG' },
+  { code: '+20', flag: '🇪🇬', iso: 'EG' },
+  { code: '+39', flag: '🇮🇹', iso: 'IT' },
+  { code: '+34', flag: '🇪🇸', iso: 'ES' },
+  { code: '+52', flag: '🇲🇽', iso: 'MX' },
+  { code: '+54', flag: '🇦🇷', iso: 'AR' },
+  { code: '+90', flag: '🇹🇷', iso: 'TR' },
+  { code: '+82', flag: '🇰🇷', iso: 'KR' },
+  { code: '+41', flag: '🇨🇭', iso: 'CH' },
+  { code: '+31', flag: '🇳🇱', iso: 'NL' },
+  { code: '+32', flag: '🇧🇪', iso: 'BE' },
+  { code: '+43', flag: '🇦🇹', iso: 'AT' },
+  { code: '+65', flag: '🇸🇬', iso: 'SG' },
+  { code: '+60', flag: '🇲🇾', iso: 'MY' },
+  { code: '+62', flag: '🇮🇩', iso: 'ID' },
+  { code: '+63', flag: '🇵🇭', iso: 'PH' },
+  { code: '+66', flag: '🇹🇭', iso: 'TH' },
+  { code: '+84', flag: '🇻🇳', iso: 'VN' },
+  { code: '+92', flag: '🇵🇰', iso: 'PK' },
+  { code: '+880', flag: '🇧🇩', iso: 'BD' },
+  { code: '+94', flag: '🇱🇰', iso: 'LK' },
+  { code: '+977', flag: '🇳🇵', iso: 'NP' },
+  { code: '+64', flag: '🇳🇿', iso: 'NZ' },
+  { code: '+353', flag: '🇮🇪', iso: 'IE' },
+  { code: '+47', flag: '🇳🇴', iso: 'NO' },
+  { code: '+45', flag: '🇩🇰', iso: 'DK' },
+  { code: '+358', flag: '🇫🇮', iso: 'FI' },
+  { code: '+48', flag: '🇵🇱', iso: 'PL' },
+  { code: '+351', flag: '🇵🇹', iso: 'PT' },
+  { code: '+30', flag: '🇬🇷', iso: 'GR' },
+  { code: '+972', flag: '🇮🇱', iso: 'IL' },
+  { code: '+380', flag: '🇺🇦', iso: 'UA' },
+  { code: '+420', flag: '🇨🇿', iso: 'CZ' },
+  { code: '+36', flag: '🇭🇺', iso: 'HU' },
+  { code: '+40', flag: '🇷🇴', iso: 'RO' },
+  { code: '+56', flag: '🇨🇱', iso: 'CL' },
+  { code: '+57', flag: '🇨🇴', iso: 'CO' },
+  { code: '+51', flag: '🇵🇪', iso: 'PE' },
+  { code: '+58', flag: '🇻🇪', iso: 'VE' },
+  { code: '+233', flag: '🇬🇭', iso: 'GH' },
+  { code: '+256', flag: '🇺🇬', iso: 'UG' },
+  { code: '+255', flag: '🇹🇿', iso: 'TZ' },
+  { code: '+250', flag: '🇷🇼', iso: 'RW' },
+  { code: '+257', flag: '🇧🇮', iso: 'BI' },
+  { code: '+265', flag: '🇲🇼', iso: 'MW' },
+  { code: '+260', flag: '🇿🇲', iso: 'ZM' },
+  { code: '+263', flag: '🇿🇼', iso: 'ZW' },
+  { code: '+244', flag: '🇦🇴', iso: 'AO' },
+  { code: '+258', flag: '🇲🇿', iso: 'MZ' },
+  { code: '+237', flag: '🇨🇲', iso: 'CM' },
+  { code: '+221', flag: '🇸🇳', iso: 'SN' },
+  { code: '+225', flag: '🇨🇮', iso: 'CI' },
+  { code: '+213', flag: '🇩🇿', iso: 'DZ' },
+  { code: '+212', flag: '🇲🇦', iso: 'MA' },
+  { code: '+216', flag: '🇹🇳', iso: 'TN' },
+  { code: '+218', flag: '🇱🇾', iso: 'LY' },
+  { code: '+963', flag: '🇸🇾', iso: 'SY' },
+  { code: '+962', flag: '🇯🇴', iso: 'JO' },
+  { code: '+961', flag: '🇱🇧', iso: 'LB' },
+  { code: '+965', flag: '🇰🇼', iso: 'KW' },
+  { code: '+968', flag: '🇴🇲', iso: 'OM' },
+  { code: '+967', flag: '🇾🇪', iso: 'YE' },
+  { code: '+964', flag: '🇮🇶', iso: 'IQ' },
+  { code: '+98', flag: '🇮🇷', iso: 'IR' },
+  { code: '+93', flag: '🇦🇫', iso: 'AF' },
+  { code: '+855', flag: '🇰🇭', iso: 'KH' },
+  { code: '+856', flag: '🇱🇦', iso: 'LA' },
+  { code: '+95', flag: '🇲🇲', iso: 'MM' },
+  { code: '+976', flag: '🇲🇳', iso: 'MN' },
+  { code: '+998', flag: '🇺🇿', iso: 'UZ' },
+  { code: '+7', flag: '🇰🇿', iso: 'KZ' },
+  { code: '+994', flag: '🇦🇿', iso: 'AZ' },
+  { code: '+995', flag: '🇬🇪', iso: 'GE' },
+  { code: '+374', flag: '🇦🇲', iso: 'AM' },
+  { code: '+354', flag: '🇮🇸', iso: 'IS' },
+  { code: '+352', flag: '🇱🇺', iso: 'LU' },
+  { code: '+377', flag: '🇲🇨', iso: 'MC' },
+  { code: '+385', flag: '🇭🇷', iso: 'HR' },
+  { code: '+421', flag: '🇸🇰', iso: 'SK' },
+  { code: '+359', flag: '🇧🇬', iso: 'BG' },
+  { code: '+381', flag: '🇷🇸', iso: 'RS' },
+  { code: '+506', flag: '🇨🇷', iso: 'CR' },
+  { code: '+507', flag: '🇵🇦', iso: 'PA' },
+  { code: '+1', flag: '🇯🇲', iso: 'JM' },
+  { code: '+1', flag: '🇵🇷', iso: 'PR' },
+  { code: '+53', flag: '🇨🇺', iso: 'CU' },
+  { code: '+593', flag: '🇪🇨', iso: 'EC' },
+  { code: '+591', flag: '🇧🇴', iso: 'BO' },
+  { code: '+598', flag: '🇺🇾', iso: 'UY' },
+  { code: '+595', flag: '🇵🇾', iso: 'PY' },
+  { code: '+268', flag: '🇸🇿', iso: 'SZ' },
+  { code: '+266', flag: '🇱🇸', iso: 'LS' },
+  { code: '+264', flag: '🇳🇦', iso: 'NA' },
+  { code: '+267', flag: '🇧🇼', iso: 'BW' },
+  { code: '+261', flag: '🇲🇬', iso: 'MG' },
+  { code: '+230', flag: '🇲🇺', iso: 'MU' }
 ];
 
-export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) {
+const COUNTRIES = [...COUNTRIES_RAW].sort((a, b) => a.iso.localeCompare(b.iso));
+
+export function AuthOverlay({ db, onGrantAccess, userEmail, initialView, onClose, lang }: AuthOverlayProps) {
+  const { signInUser } = useAuth();
+  const activeLang = lang || localStorage.getItem("oct-lang") || "am";
   // Panel state: 'access' | 'login' | 'setup' | 'forgot' | 'reset-otp' | 'new-pwd' | 'otp' | 'pending'
-  const [view, setView] = useState<'access' | 'login' | 'setup' | 'forgot' | 'reset-otp' | 'new-pwd' | 'otp' | 'pending'>('access');
+  const [view, setView] = useState<'access' | 'login' | 'setup' | 'forgot' | 'reset-otp' | 'new-pwd' | 'otp' | 'pending'>(initialView || 'access');
   const [activeAccessTab, setActiveAccessTab] = useState<'request' | 'code'>('request');
   const [matchedDocId, setMatchedDocId] = useState('');
   const [countryCode, setCountryCode] = useState('+251');
@@ -90,7 +206,9 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
         if (parsed.email) {
           setLoginEmail(parsed.email);
         }
-        setView('login');
+        if (!initialView) {
+          setView('login');
+        }
       } catch (e) {}
     } else {
       // Resume unverified or pending state if found in local storage
@@ -103,6 +221,13 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
       }
     }
   }, []);
+
+  // Sync state if initialView changes dynamically
+  useEffect(() => {
+    if (initialView) {
+      setView(initialView);
+    }
+  }, [initialView]);
 
   // Helper check status using Firebase DB
   const checkRequestStatus = async (pendingId: string) => {
@@ -216,7 +341,7 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
     }
   };
 
-  // Telegram Notifications to Christian
+  // Telegram Notifications to ONECTRADES SUPPORT
   const sendTelegramAlert = async (text: string) => {
     const token = '8774554933:AAFKuoXBgfUjR6mOhtoZTGyUUY_z-r9zXmg';
     const chatId = '1008449162';
@@ -235,8 +360,137 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
     if (!reqName.trim()) { setAccessError('Please fill in your name.'); return; }
     if (!reqEmail.trim() || !reqEmail.includes('@')) { setAccessError('Please use a valid email.'); return; }
     
-    const cleanNum = reqPhone.trim().replace(/^0+/, '');
-    if (!cleanNum) { setAccessError('Please enter a valid phone number.'); return; }
+    const cleanNum = reqPhone.trim().replace(/^0+/, '').replace(/[^0-9]/g, '');
+    
+    if (!cleanNum) {
+      const errMsg = activeLang === "am" ? 'እባክዎ ስልክ ቁጥር ያስገቡ። / Please enter your phone number.' : 'Please enter your phone number.';
+      setAccessError(errMsg);
+      return;
+    }
+
+    // 1. Smart Ethiopian phone number detection if another country code is selected
+    if (countryCode !== '+251') {
+      const isEthNumber = (cleanNum.length === 9 && (cleanNum.startsWith('9') || cleanNum.startsWith('7'))) || reqPhone.trim().startsWith('09') || reqPhone.trim().startsWith('07');
+      if (isEthNumber) {
+        const errMsg = activeLang === "am"
+          ? 'የኢትዮጵያ ስልክ ቁጥር ለማስገባት እባክዎ የሀገር ኮድ ወደ +251 ይቀይሩ።'
+          : 'To enter an Ethiopian phone number, please select country code +251.';
+        setAccessError(errMsg);
+        return;
+      }
+    }
+
+    // 2. Specific country validations
+    if (countryCode === '+251') {
+      // Ethiopia numbers must be exactly 9 digits excluding leading 0, and start with 9, 7 or 1
+      if (cleanNum.length !== 9) {
+        const errMsg = activeLang === "am"
+          ? 'የኢትዮጵያ ስልክ ቁጥር 9 ዲጂት መሆን አለበት (ከዜሮ ውጪ)። ምሳሌ፡ 911234567'
+          : 'Ethiopian phone number must be exactly 9 digits (excluding leading 0). Example: 911234567';
+        setAccessError(errMsg);
+        return;
+      }
+      if (!['9', '7', '1'].includes(cleanNum[0])) {
+        const errMsg = activeLang === "am"
+          ? 'ስልክ ቁጥር ትክክል አይደለም! የኢትዮጵያ ሞባይል በ 9 ወይም በ 7 መጀመር አለበት።'
+          : 'Invalid phone number! Ethiopian mobile numbers must start with 9 or 7.';
+        setAccessError(errMsg);
+        return;
+      }
+    } else if (countryCode === '+971') {
+      // UAE: 9 digits starting with 5 (e.g. 50, 52, 54, 55, 56, 58)
+      if (cleanNum.length !== 9) {
+        const errMsg = activeLang === "am"
+          ? 'የተባበሩት አረብ ኤምሬትስ (UAE) ስልክ ቁጥር 9 ዲጂት መሆን አለበት። ምሳሌ፡ 501234567'
+          : 'UAE phone number must be exactly 9 digits. Example: 501234567';
+        setAccessError(errMsg);
+        return;
+      }
+      if (!cleanNum.startsWith('5')) {
+        const errMsg = activeLang === "am"
+          ? 'ስልክ ቁጥር ትክክል አይደለም! የ UAE ሞባይል በ 5 መጀመር አለበት።'
+          : 'Invalid phone number! UAE mobile numbers must start with 5.';
+        setAccessError(errMsg);
+        return;
+      }
+    } else if (countryCode === '+966') {
+      // Saudi Arabia: 9 digits starting with 5 (e.g. 5xxxxxxxx)
+      if (cleanNum.length !== 9) {
+        const errMsg = activeLang === "am"
+          ? 'የሳውዲ አረቢያ ስልክ ቁጥር 9 ዲጂት መሆን አለበት።'
+          : 'Saudi Arabian phone number must be exactly 9 digits.';
+        setAccessError(errMsg);
+        return;
+      }
+      if (!cleanNum.startsWith('5')) {
+        const errMsg = activeLang === "am"
+          ? 'ስልክ ቁጥር ትክክል አይደለም! የሳውዲ ሞባይል በ 5 መጀመር አለበት።'
+          : 'Invalid Saudi phone number! Must start with 5.';
+        setAccessError(errMsg);
+        return;
+      }
+    } else if (countryCode === '+974') {
+      // Qatar: 8 digits starting with 3, 5, 6, 7
+      if (cleanNum.length !== 8) {
+        const errMsg = activeLang === "am"
+          ? 'የኳታር ስልክ ቁጥር 8 ዲጂት መሆን አለበት።'
+          : 'Qatar phone number must be exactly 8 digits.';
+        setAccessError(errMsg);
+        return;
+      }
+      if (!['3', '5', '6', '7'].includes(cleanNum[0])) {
+        const errMsg = activeLang === "am"
+          ? 'የኳታር ስልክ ቁጥር በ 3፣ 5፣ 6 ወይም 7 መጀመር አለበት።'
+          : 'Qatar mobile numbers must start with 3, 5, 6, or 7.';
+        setAccessError(errMsg);
+        return;
+      }
+    } else if (countryCode === '+1') {
+      // USA / Canada: exactly 10 digits
+      if (cleanNum.length !== 10) {
+        const errMsg = activeLang === "am"
+          ? 'የአሜሪካ/ካናዳ ስልክ ቁጥር 10 ዲጂት መሆን አለበት።'
+          : 'USA/Canada phone number must be exactly 10 digits.';
+        setAccessError(errMsg);
+        return;
+      }
+    } else if (countryCode === '+254') {
+      // Kenya: 9 digits starting with 7 or 1
+      if (cleanNum.length !== 9) {
+        const errMsg = activeLang === "am"
+          ? 'የኬንያ ስልክ ቁጥር 9 ዲጂት መሆን አለበት።'
+          : 'Kenyan phone number must be exactly 9 digits.';
+        setAccessError(errMsg);
+        return;
+      }
+      if (!['7', '1'].includes(cleanNum[0])) {
+        const errMsg = activeLang === "am"
+          ? 'የኬንያ ስልክ ቁጥር በ 7 ወይም 1 መጀመር አለበት።'
+          : 'Kenyan mobile numbers must start with 7 or 1.';
+        setAccessError(errMsg);
+        return;
+      }
+    } else {
+      // Generic length check: valid phone numbers are between 7 and 15 digits
+      if (cleanNum.length < 7 || cleanNum.length > 15) {
+        const errMsg = activeLang === "am" 
+          ? 'ስልክ ቁጥር ትክክል አይደለም! እባክዎን ትክክለኛ ስልክ ያስገቡ። (ርዝመት ከ7 እስከ 15 ዲጂት መሆን አለበት)' 
+          : 'Invalid phone number! Please enter a valid phone number. (Must be between 7 and 15 digits)';
+        setAccessError(errMsg);
+        return;
+      }
+    }
+
+    // Suspicious repetitions checking (e.g. "999999999")
+    const isAllSame = cleanNum.split('').every(char => char === cleanNum[0]);
+    if (isAllSame && cleanNum.length > 4) {
+      const errMsg = activeLang === "am"
+        ? 'ስልክ ቁጥር ትክክል አይደለም! እባክዎን ትክክለኛ ስልክ ያስገቡ።'
+        : 'Invalid phone number! Repeating digits are not allowed.';
+      setAccessError(errMsg);
+      return;
+    }
+
     const formattedPhone = `${countryCode} ${cleanNum}`;
 
     if (!db) {
@@ -254,7 +508,9 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
       // Check if email already exists in access_requests
       const existingSnap = await getDocs(query(collection(db, 'access_requests'), where('email', '==', reqEmail.trim())));
       if (!existingSnap.empty) {
-        setAccessError('⚠️ ይህ ኢሜይል ቀደም ሲል ተመዝግቧል! እባክዎን በ "Log In" በኩል ይግቡ። / This email is already registered! Please log in instead.');
+        setAccessError(activeLang === 'am' 
+          ? '⚠️ ይህ ኢሜይል ቀደም ሲል ተመዝግቧል! እባክዎን በ "Log In" በኩል ይግቡ።' 
+          : '⚠️ This email is already registered! Please log in instead.');
         setSubmittingAccess(false);
         return;
       }
@@ -505,6 +761,7 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
         const expiry = rememberMe ? Date.now() + 7 * 24 * 60 * 60 * 1000 : Date.now() + 8 * 60 * 60 * 1000;
         localStorage.setItem('oct-session', 'active');
         localStorage.setItem('oct-session-expiry', String(expiry));
+        await signInUser(enteredEmail, loginPassword);
         onGrantAccess(profileData);
         return;
       }
@@ -554,6 +811,7 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
           localStorage.setItem('oct-session-expiry', String(expiry));
 
           setProfileData(prof);
+          await signInUser(docData.email, loginPassword);
           onGrantAccess(prof);
         } else {
           setLoginError('❌ Incorrect password. Please try again.');
@@ -567,6 +825,7 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
         const expiry = rememberMe ? Date.now() + 7 * 24 * 60 * 60 * 1000 : Date.now() + 8 * 60 * 60 * 1000;
         localStorage.setItem('oct-session', 'active');
         localStorage.setItem('oct-session-expiry', String(expiry));
+        await signInUser(enteredEmail, loginPassword);
         onGrantAccess(profileData);
       } else {
         setLoginError('❌ Offline fallback: Correct password mismatch.');
@@ -581,17 +840,23 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
     
     // Strong password validation requirements
     if (setupPwd.length < 6) { 
-      setSetupError('⚠️ Password must be at least 6 characters long. / የይለፍ ቃል ቢያንስ 6 ፊደላት መሆን አለበት።'); 
+      setSetupError(activeLang === 'am'
+        ? '⚠️ የይለፍ ቃል ቢያንስ 6 ፊደላት መሆን አለበት።'
+        : '⚠️ Password must be at least 6 characters long.'); 
       return; 
     }
     const hasNum = /\d/.test(setupPwd);
     const hasAlpha = /[a-zA-Z]/.test(setupPwd);
     if (!hasNum || !hasAlpha) {
-      setSetupError('⚠️ Include both letters and numbers for a strong password. / የይለፍ ቃል ጠንካራ እንዲሆን ፊደላትና ቁጥሮችን መያዝ አለበት።');
+      setSetupError(activeLang === 'am'
+        ? '⚠️ የይለፍ ቃል ጠንካራ እንዲሆን ፊደላትና ቁጥሮችን መያዝ አለበት።'
+        : '⚠️ Include both letters and numbers for a strong password.');
       return;
     }
     if (setupPwd !== setupConf) { 
-      setSetupError('⚠️ Passwords do not match. / የይለፍ ቃሎቹ ተመሳሳይ አይደሉም።'); 
+      setSetupError(activeLang === 'am'
+        ? '⚠️ የይለፍ ቃሎቹ ተመሳሳይ አይደሉም።'
+        : '⚠️ Passwords do not match.'); 
       return; 
     }
 
@@ -625,6 +890,7 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
     localStorage.setItem('oct-session-expiry', String(Date.now() + 7 * 24 * 60 * 60 * 1000));
     
     setProfileData(profile);
+    await signInUser(email, setupPwd);
     onGrantAccess(profile);
   };
 
@@ -714,17 +980,23 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
   const handleUpdatePassword = async () => {
     setNewPwdError('');
     if (newPassword.length < 6) { 
-      setNewPwdError('⚠️ Password must be at least 6 characters long. / የይለፍ ቃል ቢያንስ 6 ፊደላት መሆን አለበት።'); 
+      setNewPwdError(activeLang === 'am'
+        ? '⚠️ የይለፍ ቃል ቢያንስ 6 ፊደላት መሆን አለበት።'
+        : '⚠️ Password must be at least 6 characters long.'); 
       return; 
     }
     const hasNum = /\d/.test(newPassword);
     const hasAlpha = /[a-zA-Z]/.test(newPassword);
     if (!hasNum || !hasAlpha) {
-      setNewPwdError('⚠️ Include both letters and numbers for a strong password. / የይለፍ ቃል ጠንካራ እንዲሆን ፊደላትና ቁጥሮችን መያዝ አለበት።');
+      setNewPwdError(activeLang === 'am'
+        ? '⚠️ የይለፍ ቃል ጠንካራ እንዲሆን ፊደላትና ቁጥሮችን መያዝ አለበት።'
+        : '⚠️ Include both letters and numbers for a strong password.');
       return;
     }
     if (newPassword !== newPasswordConf) { 
-      setNewPwdError('⚠️ Passwords do not match. / የይለፍ ቃሎቹ ተመሳሳይ አይደሉም።'); 
+      setNewPwdError(activeLang === 'am'
+        ? '⚠️ የይለፍ ቃሎቹ ተመሳሳይ አይደሉም።'
+        : '⚠️ Passwords do not match.'); 
       return; 
     }
 
@@ -756,578 +1028,632 @@ export function AuthOverlay({ db, onGrantAccess, userEmail }: AuthOverlayProps) 
   };
 
   return (
-    <div className="fixed inset-0 bg-[#02050c] z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-md bg-gray-900 border border-gray-800 rounded-3xl p-8 shadow-2xl relative">
-        <div className="text-center mb-6">
-          <div className="w-36 h-36 mx-auto mb-4 animate-gentle-bounce flex items-center justify-center">
-            <BrandLogo />
+    <motion.div 
+      initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+      animate={{ opacity: 1, backdropFilter: 'blur(3px)' }}
+      exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
+      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed inset-0 bg-[#020406]/25 z-50 flex items-center justify-center p-4"
+    >
+      {/* Backdrop Close Click */}
+      <div className="absolute inset-0 cursor-default" onClick={onClose} />
+
+      {/* Centered Modal Card with Neon Mint/Watery Highlight Border */}
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.92, y: 24, filter: "blur(8px)" }}
+        animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+        exit={{ opacity: 0, scale: 0.92, y: 24, filter: "blur(8px)" }}
+        transition={{ 
+          duration: 0.7, 
+          ease: [0.16, 1, 0.3, 1]
+        }}
+        className="relative w-full max-w-[800px] h-auto md:h-[500px] bg-[#0c1017]/80 backdrop-blur-md border border-[#06b6d4]/35 rounded-[20px] flex flex-col md:flex-row overflow-hidden shadow-[0_0_50px_rgba(6,182,212,0.18)] z-10 select-none"
+      >
+        
+        {/* Close Button on the Card */}
+        {onClose && (
+          <button 
+            onClick={onClose}
+            className="absolute top-4 right-4 z-20 text-gray-500 hover:text-white transition-colors cursor-pointer p-1.5 hover:bg-gray-800/50 rounded-full"
+            title={activeLang === 'am' ? 'ወደኋላ ይመለሱ' : 'Close'}
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        )}
+
+        {/* Left Panel: High-fidelity visual branding with custom glowing green cyber waves */}
+        <div className="hidden md:flex md:w-1/2 bg-gradient-to-b from-[#0a0f18] via-[#05070a] to-[#020305] relative h-full flex-col justify-center p-10 overflow-hidden border-r border-gray-900/60">
+          
+          {/* Cyber Glowing Background Orbs */}
+          <div className="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-[#06b6d4]/15 blur-[60px] pointer-events-none z-0" />
+          <div className="absolute -bottom-12 -right-12 w-48 h-48 rounded-full bg-[#1D9E75]/10 blur-[60px] pointer-events-none z-0" />
+          <div className="absolute top-1/2 left-1/4 w-36 h-36 rounded-full bg-[#38bdf8]/10 blur-[50px] pointer-events-none z-0" />
+          
+          {/* Glowing Green/Watery Abstract Waves SVG */}
+          <div className="absolute inset-x-0 bottom-0 h-40 pointer-events-none z-0 opacity-80">
+            <svg className="w-full h-full" viewBox="0 0 300 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M-20,130 C60,145 140,85 320,125" stroke="#06b6d4" strokeWidth="1.8" strokeOpacity="0.85" fill="none" className="blur-[0.5px]" />
+              <path d="M-20,120 C70,105 150,135 320,110" stroke="#1D9E75" strokeWidth="1" strokeOpacity="0.5" fill="none" />
+              <path d="M-20,140 C80,120 160,110 320,135" stroke="#38bdf8" strokeWidth="2.5" strokeOpacity="0.6" fill="none" className="blur-[1.5px]" />
+            </svg>
           </div>
-          <h1 className="text-2xl font-black tracking-wider flex items-center justify-center">
-            <span className="text-yellow-200 font-sans tracking-tight">ONEC</span>
-            <span className="text-pink-500 font-sans tracking-tight">TRADES</span>
-          </h1>
-          <p className="text-xs text-gray-400 italic mt-1 font-sans">Verify Your Access · Keep Your Edge</p>
+
+          {/* Centered Logo Block and text */}
+          <div className="relative z-10 flex flex-col items-center justify-center space-y-5 text-center">
+            {/* Logo Group */}
+            <div className="flex items-center gap-3.5 bg-black/45 border border-gray-800/70 px-5 py-3 rounded-2xl shadow-xl shadow-black/30 backdrop-blur-md">
+              <BrandLogo className="w-10 h-10" />
+              <div className="text-left leading-none">
+                <span className="font-sans font-black text-xl tracking-tight text-white">OneC<span className="text-[#1D9E75]">Trades</span></span>
+                <p className="text-[9px] text-gray-500 font-mono tracking-widest font-extrabold mt-1 uppercase">TRADING WORKSPACE</p>
+              </div>
+            </div>
+
+            {/* Title & Slogan */}
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-mono font-bold tracking-[0.2em] text-[#1D9E75] uppercase">
+                Trading Evolution V3.0
+              </p>
+              <h2 className="text-2xl font-black text-white tracking-tight leading-none uppercase font-sans">
+                {view === 'login' ? 'WELCOME BACK' : 'START BUILD YOUR EDGE NOW'}
+              </h2>
+            </div>
+          </div>
         </div>
 
-        {/* Persistent 2-Button Navigation for Sign Up / Sign In */}
-        {(view === 'access' || view === 'login') && (
-          <div className="flex bg-gray-950 p-1 border border-gray-850 rounded-xl mb-6">
-            <button
-              onClick={() => { setView('access'); setActiveAccessTab('request'); }}
-              className={`flex-1 py-2 text-[12px] font-black rounded-lg transition-all ${
-                view === 'access' ? 'bg-emerald-500 text-gray-950 shadow-md shadow-emerald-500/10' : 'text-gray-400 hover:text-gray-200'
-              }`}
-            >
-              📝 Sign Up
-            </button>
-            <button
-              onClick={() => setView('login')}
-              className={`flex-1 py-2 text-[12px] font-black rounded-lg transition-all ${
-                view === 'login' ? 'bg-emerald-500 text-gray-950 shadow-md shadow-emerald-500/10' : 'text-gray-400 hover:text-gray-200'
-              }`}
-            >
-              🔐 Sign In
-            </button>
-          </div>
-        )}
+        {/* Right Panel: Form container */}
+        <div className="flex-1 bg-[#090d14]/95 flex flex-col justify-center p-8 md:p-10 relative h-full">
+          
+          {/* Segmented Control - Tab Toggler */}
+          {(view === 'access' || view === 'login') && (
+            <div className="flex bg-[#050709] p-1 border border-gray-800/80 rounded-full mb-8 max-w-[240px] mx-auto w-full relative z-10 shadow-inner">
+              <button
+                onClick={() => { setView('access'); setActiveAccessTab('request'); }}
+                className={`flex-1 py-1.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full transition-all cursor-pointer border-none ${
+                  view === 'access'
+                    ? 'bg-[#1D9E75] text-black shadow-lg shadow-[#1D9E75]/30 font-black'
+                    : 'bg-transparent text-gray-400 hover:text-white'
+                }`}
+              >
+                Sign Up
+              </button>
+              <button
+                onClick={() => setView('login')}
+                className={`flex-1 py-1.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full transition-all cursor-pointer border-none ${
+                  view === 'login'
+                    ? 'bg-[#1D9E75] text-black shadow-lg shadow-[#1D9E75]/30 font-black'
+                    : 'bg-transparent text-gray-400 hover:text-white'
+                }`}
+              >
+                Sign In
+              </button>
+            </div>
+          )}
 
-        {/* ──────── VIEW: ACCESS REQUEST ──────── */}
-        {view === 'access' && (
-          <div>
-            {activeAccessTab === 'request' ? (
-              <div className="space-y-4">
-                <p className="text-xs text-gray-400 leading-relaxed">
-                  Register your account details below. We will send an OTP verification code to your email address.
-                </p>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Full Name</label>
-                  <div className="relative">
-                    <User className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                    <input
-                      type="text"
-                      placeholder="Enter name"
-                      value={reqName}
-                      onChange={(e) => setReqName(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-4 py-3.5 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Email Address</label>
-                  <div className="relative">
-                    <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                    <input
-                      type="email"
-                      placeholder="your@email.com"
-                      value={reqEmail}
-                      onChange={(e) => setReqEmail(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-4 py-3.5 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Phone Number</label>
-                  <div className="flex gap-2">
-                    <div className="relative shrink-0">
-                      <select
-                        value={countryCode}
-                        onChange={(e) => setCountryCode(e.target.value)}
-                        className="h-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-3.5 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold select-none appearance-none pr-8 cursor-pointer"
-                        style={{ minWidth: '95px' }}
-                      >
-                        {COUNTRIES.map(c => (
-                          <option key={c.code} value={c.code} className="bg-gray-900 text-gray-100">
-                            {c.flag} {c.code}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-gray-400 w-0 h-0"></div>
-                    </div>
-                    <div className="relative flex-1">
-                      <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
+          <AnimatePresence mode="wait">
+            {/* ──────── VIEW: ACCESS REQUEST (SIGN UP) ──────── */}
+            {view === 'access' && (
+              <motion.div
+                key="access"
+                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4"
+              >
+                {activeAccessTab === 'request' ? (
+                  <div className="space-y-4">
+                    <div className="relative">
+                      <User className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
                       <input
-                        type="tel"
-                        placeholder="912345678"
-                        value={reqPhone}
-                        onChange={(e) => setReqPhone(e.target.value.replace(/[^0-9]/g, ''))}
-                        className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-4 py-3.5 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
+                        type="text"
+                        placeholder="full name"
+                        value={reqName}
+                        onChange={(e) => setReqName(e.target.value)}
+                        className="w-full bg-[#050709] border border-gray-800/80 focus:border-[#1D9E75] focus:ring-1 focus:ring-[#1D9E75]/30 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none transition-all font-semibold lowercase"
                       />
                     </div>
+
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
+                      <input
+                        type="email"
+                        placeholder="email address"
+                        value={reqEmail}
+                        onChange={(e) => setReqEmail(e.target.value)}
+                        className="w-full bg-[#050709] border border-gray-800/80 focus:border-[#1D9E75] focus:ring-1 focus:ring-[#1D9E75]/30 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none transition-all font-semibold lowercase"
+                      />
+                    </div>
+
+                    <div className="flex gap-2">
+                      <div className="relative shrink-0 w-[84px]">
+                        <select
+                          value={countryCode}
+                          onChange={(e) => setCountryCode(e.target.value)}
+                          className="w-full h-full bg-[#050709] border border-gray-800/80 focus:border-[#1D9E75] rounded-xl pl-2 pr-5 py-3 text-[10px] md:text-xs text-gray-200 outline-none transition-all font-medium select-none appearance-none cursor-pointer tracking-tight"
+                        >
+                          {COUNTRIES.map((c, idx) => (
+                            <option key={`${c.code}-${idx}`} value={c.code} className="bg-[#0d1117] text-gray-200 text-xs py-2 font-normal">
+                              {c.iso} {c.code}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-gray-400 w-0 h-0"></div>
+                      </div>
+                      <div className="relative flex-1">
+                        <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
+                        <input
+                          type="tel"
+                          placeholder="phone number"
+                          value={reqPhone}
+                          onChange={(e) => setReqPhone(e.target.value.replace(/[^0-9]/g, ''))}
+                          className="w-full bg-[#050709] border border-gray-800/80 focus:border-[#1D9E75] focus:ring-1 focus:ring-[#1D9E75]/30 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none transition-all font-semibold lowercase"
+                        />
+                      </div>
+                    </div>
+
+                    <select
+                      value={reqReason}
+                      onChange={(e) => setReqReason(e.target.value)}
+                      className="w-full bg-[#050709] border border-gray-800/80 focus:border-[#1D9E75] rounded-xl px-4 py-3 text-sm text-gray-400 outline-none transition-all font-semibold cursor-pointer"
+                    >
+                      <option value="forex trading" className="bg-[#0d1117]">
+                        {activeLang === 'am' ? '📈 ፎሬክስ መገበያያ' : '📈 Forex Trading'}
+                      </option>
+                      <option value="learning" className="bg-[#0d1117]">
+                        {activeLang === 'am' ? '📚 ትምህርት' : '📚 Learning to Trade'}
+                      </option>
+                      <option value="backtesting" className="bg-[#0d1117]">
+                        {activeLang === 'am' ? '🔍 ስልት መሞከሪያ' : '🔍 Backtesting'}
+                      </option>
+                    </select>
+
+                    {accessError && <p className="text-xs text-rose-500 font-bold mt-1 text-center">{accessError}</p>}
+
+                    <button
+                      onClick={handleSubmitAccess}
+                      disabled={submittingAccess}
+                      className="w-full mt-4 py-3 bg-[#1D9E75] hover:bg-[#168260] font-black text-sm text-black rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[#1D9E75]/10"
+                    >
+                      {submittingAccess ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Complete Sign Up'}
+                    </button>
+
+                    <p className="text-[10px] text-center text-gray-500 mt-2">
+                      Have an access code?{' '}
+                      <span className="text-gray-300 font-bold hover:underline cursor-pointer" onClick={() => setActiveAccessTab('code')}>
+                        Activate Code →
+                      </span>
+                    </p>
                   </div>
-                </div>
+                ) : (
+                  <div className="space-y-4">
+                    <p className="text-xs text-gray-400 text-center leading-relaxed">
+                      Have an approved active code from ONECTRADES? Enforce it here.
+                    </p>
+                    <div className="relative">
+                      <Key className="absolute left-3.5 top-3.5 w-4 h-4 text-[#1D9E75]" />
+                      <input
+                        type="text"
+                        placeholder="secret access code"
+                        maxLength={12}
+                        value={accessCodeInput}
+                        onChange={(e) => setAccessCodeInput(e.target.value)}
+                        className="w-full bg-[#050709] border border-gray-800 text-[#1D9E75] placeholder-[#1D9E75]/30 font-mono tracking-widest text-center text-lg font-black rounded-xl pl-11 pr-4 py-3 outline-none focus:border-[#1D9E75] transition-all uppercase"
+                      />
+                    </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Reason for access</label>
-                  <select
-                    value={reqReason}
-                    onChange={(e) => setReqReason(e.target.value)}
-                    className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-3.5 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                  >
-                    <option value="forex trading">📈 Forex Trading</option>
-                    <option value="learning">📚 Learning to Trade</option>
-                    <option value="backtesting">🔍 Backtesting Strategy</option>
-                  </select>
-                </div>
+                    {accessError && <p className="text-xs text-rose-500 font-bold text-center mt-1">{accessError}</p>}
 
-                {accessError && <p className="text-xs text-rose-500 font-bold mt-2">{accessError}</p>}
+                    <button
+                      onClick={handleCheckAccessCodeInput}
+                      className="w-full mt-4 py-3 bg-[#1D9E75] hover:bg-[#168260] font-black text-sm text-black rounded-xl transition-all cursor-pointer shadow-lg"
+                    >
+                      Verify & Access Portal
+                    </button>
 
-                <button
-                  onClick={handleSubmitAccess}
-                  disabled={submittingAccess}
-                  className="w-full mt-6 py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 font-black text-sm text-gray-950 rounded-xl hover:from-emerald-400 hover:to-emerald-500 shadow-lg shadow-emerald-500/10 transition-all flex items-center justify-center gap-2"
-                >
-                  {submittingAccess ? <RefreshCw className="w-4 h-4 animate-spin" /> : '🚀 Complete Sign Up'}
-                </button>
+                    <div className="text-center mt-2">
+                      <button
+                        onClick={() => setActiveAccessTab('request')}
+                        className="text-[10px] text-gray-500 hover:text-gray-300 font-bold cursor-pointer transition-colors bg-transparent border-none"
+                      >
+                        ← Back to Request Form
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            )}
 
-                <p className="text-[11px] text-center text-gray-500 mt-4 cursor-pointer hover:underline" onClick={() => setView('login')}>
-                  Already have an approved account? Sign In with password →
+            {/* ──────── VIEW: OTP VERIFICATION ──────── */}
+            {view === 'otp' && (
+              <motion.div
+                key="otp"
+                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4 text-center"
+              >
+                <h2 className="text-base font-bold text-gray-100">Verify Your Email</h2>
+                <p className="text-xs text-gray-400">
+                  A 6-digit OTP code has been dispatched to <span className="text-[#1D9E75] font-bold">{reqEmail}</span>
                 </p>
-                <p className="text-[11px] text-center text-gray-500 mt-2">
-                  Have an access code already?{' '}
-                  <span className="text-purple-400 font-bold hover:underline cursor-pointer" onClick={() => setActiveAccessTab('code')}>
-                    Activate Access Code →
-                  </span>
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-xs text-gray-400 leading-relaxed">
-                  Have an approved active code from ONECTRADES? Enforce it here.
-                </p>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Secret Access Code</label>
-                  <div className="relative">
-                    <Key className="absolute left-3.5 top-3.5 w-4 h-4 text-emerald-500" />
+
+                <div className="flex gap-2 justify-center py-2 otp-inputs">
+                  {otpDigits.map((digit, idx) => (
                     <input
+                      key={idx}
                       type="text"
-                      placeholder="ENTER CODE"
-                      maxLength={12}
-                      value={accessCodeInput}
-                      onChange={(e) => setAccessCodeInput(e.target.value)}
-                      className="w-full bg-gray-950 border border-gray-800 text-emerald-400 placeholder-emerald-950 font-mono tracking-widest text-center text-lg font-black rounded-xl pl-11 pr-4 py-3.5 outline-none focus:border-emerald-500 transition-all uppercase"
+                      maxLength={1}
+                      value={digit}
+                      onChange={(e) => handleOtpInput(e.target.value, idx, false)}
+                      onKeyDown={(e) => handleOtpKeydown(e, idx, false)}
+                      className="w-10 h-12 bg-[#050709] border border-gray-800 focus:border-[#1D9E75] rounded-xl text-center text-lg font-bold font-mono text-[#1D9E75] outline-none transition-all"
                     />
-                  </div>
+                  ))}
                 </div>
 
-                {accessError && <p className="text-xs text-rose-500 font-bold mt-2">{accessError}</p>}
+                <div className="text-center">
+                  <span className={`text-lg font-bold font-mono ${otpExpired ? 'text-rose-500' : 'text-amber-500'}`}>
+                    {otpRemaining}
+                  </span>
+                  <p className="text-[9px] text-gray-500 uppercase tracking-wider">Code Expiry Clock</p>
+                </div>
+
+                {accessError && <p className="text-xs text-rose-500 font-bold mt-1">{accessError}</p>}
 
                 <button
-                  onClick={handleCheckAccessCodeInput}
-                  className="w-full mt-6 py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 font-black text-sm text-gray-950 rounded-xl hover:from-emerald-400 hover:to-emerald-500 transition-all"
+                  onClick={verifyAccessOtp}
+                  className="w-full py-3 bg-[#1D9E75] hover:bg-[#168260] font-black text-sm text-black rounded-xl transition-all cursor-pointer"
                 >
-                  🔓 Verify & Access Portal
+                  Verify OTP Code
                 </button>
 
-                <div className="text-center mt-4">
+                <div className="text-xs text-gray-400 mt-3 flex items-center justify-between px-2">
+                  <div>
+                    <button
+                      onClick={handleResendOtp}
+                      className="text-[#1D9E75] font-bold hover:underline cursor-pointer bg-transparent border-none p-0 text-[11px]"
+                    >
+                      Resend Code
+                    </button>
+                  </div>
                   <button
-                    onClick={() => setActiveAccessTab('request')}
-                    className="text-[11px] text-gray-500 hover:text-gray-300 font-bold cursor-pointer transition-colors"
+                    onClick={() => setView('access')}
+                    className="text-gray-500 hover:text-gray-300 font-bold hover:underline cursor-pointer bg-transparent border-none p-0 text-[11px]"
                   >
-                    ← Back to Sign Up Request
+                    ← Return
                   </button>
                 </div>
-              </div>
+              </motion.div>
             )}
-          </div>
-        )}
 
-        {/* ──────── VIEW: OTP VERIFICATION ──────── */}
-        {view === 'otp' && (
-          <div className="space-y-4 text-center">
-            <h2 className="text-lg font-bold text-gray-100">Verify Your Email</h2>
-            <p className="text-xs text-gray-400">
-              A 6-digit OTP code has been dispatched to <span className="text-emerald-400 font-bold">{reqEmail}</span>
-            </p>
-
-            <div className="flex gap-2 justify-center py-4 otp-inputs">
-              {otpDigits.map((digit, idx) => (
-                <input
-                  key={idx}
-                  type="text"
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => handleOtpInput(e.target.value, idx, false)}
-                  onKeyDown={(e) => handleOtpKeydown(e, idx, false)}
-                  className="w-12 h-14 bg-gray-950 border border-gray-800 focus:border-emerald-500 rounded-xl text-center text-xl font-bold font-mono text-emerald-400 outline-none transition-all"
-                />
-              ))}
-            </div>
-
-            <div className="text-center">
-              <span className={`text-xl font-bold font-mono ${otpExpired ? 'text-rose-500' : 'text-amber-500'}`}>
-                {otpRemaining}
-              </span>
-              <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-2">Code Expiry Clock</p>
-            </div>
-
-            {accessError && <p className="text-xs text-rose-500 font-bold mt-2">{accessError}</p>}
-
-            <button
-              onClick={verifyAccessOtp}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 font-black text-sm text-gray-950 rounded-xl hover:from-emerald-400 hover:to-emerald-500 transition-all"
-            >
-              ✅ Verify OTP Code
-            </button>
-
-            <div className="text-xs text-gray-400 mt-4 flex items-center justify-between px-2">
-              <div>
-                Didn't receive code?{' '}
-                <button
-                  onClick={handleResendOtp}
-                  className="text-emerald-400 font-bold hover:underline cursor-pointer"
-                >
-                  Resend code
-                </button>
-              </div>
-              <button
-                onClick={() => setView('access')}
-                className="text-gray-500 hover:text-gray-300 font-bold hover:underline cursor-pointer"
+            {/* ──────── VIEW: PENDING REVIEW ──────── */}
+            {view === 'pending' && (
+              <motion.div
+                key="pending"
+                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4 text-center"
               >
-                ← Return
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ──────── VIEW: PENDING REVIEW ──────── */}
-        {view === 'pending' && (
-          <div className="space-y-4 text-center">
-            <div className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center text-3xl mx-auto mb-4 animate-pulse">
-              ⏳
-            </div>
-            <h2 className="text-lg font-bold text-gray-100">Verification Pending</h2>
-            <p className="text-xs text-gray-400 leading-relaxed">
-              Your details are registered. ONECTRADES will evaluate requests and allocate your access passcode shortly.
-            </p>
-            <button
-              onClick={() => checkRequestStatus(docId || localStorage.getItem('oct-pending-docid') || '')}
-              className="w-full py-3 bg-gray-800 hover:bg-gray-700 text-xs font-bold border border-gray-750 text-gray-200 mt-6 rounded-xl transition-all"
-            >
-              🔄 Refresh / Check Status
-            </button>
-            <button
-              onClick={() => setView('access')}
-              className="w-full py-3 bg-gray-950 hover:bg-gray-850 hover:text-white text-xs border border-gray-800 text-gray-400 mt-2 rounded-xl transition-all font-bold"
-            >
-              ← Return to Access / ወደኋላ ይመለሱ
-            </button>
-            <p className="text-[11px] text-gray-500 mt-2">Codes will be checked automatically upon approval.</p>
-          </div>
-        )}
-
-        {/* ──────── VIEW: SETUP PROFILE ──────── */}
-        {view === 'setup' && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-bold text-center text-gray-100 mb-4">Set Up Trader Profile</h2>
-            
-            <div className="flex flex-col items-center mb-4">
-              <div className="relative w-20 h-20 rounded-full border-2 border-gray-800 overflow-hidden bg-gray-950 flex items-center justify-center">
-                {setupAvatar ? (
-                  <img src={setupAvatar} alt="Profile" className="w-full h-full object-cover" />
-                ) : (
-                  <User className="w-10 h-10 text-gray-600" />
-                )}
-              </div>
-              <input
-                type="file"
-                id="avatar-picker"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => document.getElementById('avatar-picker')?.click()}
-                className="text-[10px] font-bold text-emerald-400 mt-2 hover:underline"
-              >
-                📷 Upload Photo
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Your Name</label>
-              <div className="relative">
-                <User className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                <input
-                  type="text"
-                  placeholder="e.g. ONECTRADES"
-                  value={setupName}
-                  onChange={(e) => setSetupName(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5 flex justify-between">
-                <span>Create Strong Password / ጠንካራ የይለፍ ቃል ፍጠሩ</span>
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                <input
-                  type={showSetupPwd ? 'text' : 'password'}
-                  placeholder="Password (Letters & Numbers)"
-                  value={setupPwd}
-                  onChange={(e) => setSetupPassword(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-11 py-3 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                />
+                <div className="w-12 h-12 rounded bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center text-2xl mx-auto mb-2 animate-pulse">
+                  ⏳
+                </div>
+                <h2 className="text-base font-bold text-gray-100">Verification Pending</h2>
+                <p className="text-xs text-gray-400 leading-relaxed max-w-xs mx-auto">
+                  Your details are registered. ONECTRADES will evaluate requests and allocate your access passcode shortly.
+                </p>
                 <button
-                  type="button"
-                  onClick={() => setShowSetupPwd(!showSetupPwd)}
-                  className="absolute right-3.5 top-3.5 text-gray-500 hover:text-gray-300"
+                  onClick={() => checkRequestStatus(docId || localStorage.getItem('oct-pending-docid') || '')}
+                  className="w-full py-2.5 bg-gray-900 hover:bg-gray-850 text-xs font-bold border border-gray-850 text-gray-200 mt-4 rounded-xl transition-all cursor-pointer"
                 >
-                  {showSetupPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  Refresh / Check Status
                 </button>
-              </div>
-              <div className="mt-1.5 flex flex-col gap-1 text-[9px] text-gray-400 font-mono pl-1">
-                <span className={`${setupPwd.length >= 6 ? 'text-emerald-400 font-semibold' : 'text-gray-600'} flex items-center gap-1.5 transition-all`}>
-                  {setupPwd.length >= 6 ? '✓' : '•'} ቢያንስ 6 ፊደላት / Min 6 characters
-                </span>
-                <span className={`${(/[a-zA-Z]/.test(setupPwd) && /\d/.test(setupPwd)) ? 'text-emerald-400 font-semibold' : 'text-gray-600'} flex items-center gap-1.5 transition-all`}>
-                  {(/[a-zA-Z]/.test(setupPwd) && /\d/.test(setupPwd)) ? '✓' : '•'} ፊደላትና ቁጥሮችን ያቀፈ / Mixed letters & numbers
-                </span>
-              </div>
-            </div>
+                <button
+                  onClick={() => setView('access')}
+                  className="w-full py-2.5 bg-[#050709] hover:bg-gray-900 hover:text-white text-xs border border-gray-800 text-gray-400 mt-2 rounded-xl transition-all font-bold cursor-pointer"
+                >
+                  ← Return to Access
+                </button>
+              </motion.div>
+            )}
 
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Confirm Password / እንደገና ያረጋግጡ</label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                <input
-                  type={showSetupPwd ? 'text' : 'password'}
-                  placeholder="Repeat password"
-                  value={setupConf}
-                  onChange={(e) => setSetupConfirm(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                />
-              </div>
-            </div>
-
-            {setupError && <p className="text-xs text-rose-500 font-bold mt-2">{setupError}</p>}
-
-            <button
-              onClick={handleSetupProfile}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 font-black text-sm text-gray-950 rounded-xl hover:from-emerald-400 hover:to-emerald-500 transition-all"
-            >
-              💾 Save Profile & Enter
-            </button>
-          </div>
-        )}
-
-        {/* ──────── VIEW: LOGIN ──────── */}
-        {view === 'login' && (
-          <div className="space-y-4">
-            <div className="flex flex-col items-center mb-2">
-              <div className="w-16 h-16 rounded-full border-2 border-emerald-500 overflow-hidden bg-gray-950 flex items-center justify-center p-0.5">
-                {profileData?.avatar ? (
-                  <img src={profileData.avatar} alt="Profile" className="w-full h-full object-cover rounded-full" />
-                ) : (
-                  <div className="w-full h-full rounded-full bg-emerald-500/10 flex items-center justify-center text-teal-400 text-2xl font-black">
-                    {(profileData?.name || 'C')[0]}
+            {/* ──────── VIEW: SETUP PROFILE ──────── */}
+            {view === 'setup' && (
+              <motion.div
+                key="setup"
+                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-3 max-h-[400px] overflow-y-auto pr-1"
+              >
+                <h2 className="text-base font-bold text-center text-gray-100 mb-2">Set Up Trader Profile</h2>
+                
+                <div className="flex flex-col items-center mb-2">
+                  <div className="relative w-16 h-16 rounded-xl border border-gray-800 overflow-hidden bg-[#050709] flex items-center justify-center shadow-md">
+                    {setupAvatar ? (
+                      <img src={setupAvatar} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-6 h-6 text-gray-600" />
+                    )}
                   </div>
-                )}
-              </div>
-              <p className="text-xs font-black text-emerald-400 mt-1 uppercase tracking-wider">
-                {profileData?.name || 'ONECTRADES MEMBER'}
-              </p>
-            </div>
+                  <input
+                    type="file"
+                    id="avatar-picker"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('avatar-picker')?.click()}
+                    className="text-[10px] font-bold text-[#1D9E75] mt-1.5 hover:underline bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    📷 Upload Photo
+                  </button>
+                </div>
 
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Registered Email</label>
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                <input
-                  type="email"
-                  placeholder="your@email.com"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-4 py-3.5 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                />
-              </div>
-            </div>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3 w-4 h-4 text-gray-500" />
+                  <input
+                    type="text"
+                    placeholder="trader alias / user nickname"
+                    value={setupName}
+                    onChange={(e) => setSetupName(e.target.value)}
+                    className="w-full bg-[#050709] border border-gray-800 rounded-xl pl-11 pr-4 py-2.5 text-sm text-gray-100 outline-none focus:border-[#1D9E75] transition-all font-semibold lowercase"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                <input
-                  type={showLoginPwd ? 'text' : 'password'}
-                  placeholder="Enter your custom password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleLogin();
-                  }}
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-11 py-3.5 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                />
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3 w-4 h-4 text-gray-500" />
+                  <input
+                    type={showSetupPwd ? 'text' : 'password'}
+                    placeholder="password (min 6 chars)"
+                    value={setupPwd}
+                    onChange={(e) => setSetupPassword(e.target.value)}
+                    className="w-full bg-[#050709] border border-gray-800 rounded-xl pl-11 pr-11 py-2.5 text-sm text-gray-100 outline-none focus:border-[#1D9E75] transition-all font-semibold lowercase"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSetupPwd(!showSetupPwd)}
+                    className="absolute right-3.5 top-3 text-gray-500 hover:text-gray-300 bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    {showSetupPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3 w-4 h-4 text-gray-500" />
+                  <input
+                    type={showSetupPwd ? 'text' : 'password'}
+                    placeholder="confirm password"
+                    value={setupConf}
+                    onChange={(e) => setSetupConfirm(e.target.value)}
+                    className="w-full bg-[#050709] border border-gray-800 rounded-xl pl-11 pr-4 py-2.5 text-sm text-gray-100 outline-none focus:border-[#1D9E75] transition-all font-semibold lowercase"
+                  />
+                </div>
+
+                {setupError && <p className="text-xs text-rose-500 font-bold text-center">{setupError}</p>}
+
                 <button
-                  type="button"
-                  onClick={() => setShowLoginPwd(!showLoginPwd)}
-                  className="absolute right-3.5 top-3.5 text-gray-500 hover:text-gray-300"
+                  onClick={handleSetupProfile}
+                  className="w-full py-3 bg-[#1D9E75] hover:bg-[#168260] font-black text-sm text-black rounded-xl transition-all cursor-pointer shadow-lg shadow-[#1D9E75]/10"
                 >
-                  {showLoginPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  Save Profile & Enter
                 </button>
-              </div>
-            </div>
+              </motion.div>
+            )}
 
-            <div className="flex items-center justify-between text-xs py-1">
-              <label className="flex items-center gap-2 text-gray-400 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded border-gray-800 text-emerald-500 focus:ring-0 focus:ring-offset-0 bg-gray-950 w-4 h-4"
-                />
-                Remember me (7 days)
-              </label>
-              <span onClick={() => {
-                if (loginEmail) {
-                  setForgotEmail(loginEmail);
-                }
-                setView('forgot');
-              }} className="text-gray-400 hover:text-amber-500 cursor-pointer transition-colors font-bold">
-                Forgot password?
-              </span>
-            </div>
+            {/* ──────── VIEW: LOGIN (SIGN IN) ──────── */}
+            {view === 'login' && (
+              <motion.div
+                key="login"
+                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4"
+              >
+                {/* Email/Username Field with user outline icon inside */}
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
+                  <input
+                    type="email"
+                    placeholder="email/username"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    className="w-full bg-[#050709] border border-gray-800 focus:border-[#1D9E75] focus:ring-1 focus:ring-[#1D9E75]/30 rounded-xl pl-11 pr-4 py-3.5 text-sm text-gray-100 outline-none transition-all font-semibold lowercase"
+                  />
+                </div>
 
-            {loginError && <p className="text-xs text-rose-500 font-bold mt-2">{loginError}</p>}
+                {/* Password Field with lock outline icon inside */}
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
+                  <input
+                    type={showLoginPwd ? 'text' : 'password'}
+                    placeholder="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleLogin();
+                    }}
+                    className="w-full bg-[#050709] border border-gray-800 focus:border-[#1D9E75] focus:ring-1 focus:ring-[#1D9E75]/30 rounded-xl pl-11 pr-11 py-3.5 text-sm text-gray-100 outline-none transition-all font-semibold lowercase"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPwd(!showLoginPwd)}
+                    className="absolute right-3.5 top-3.5 text-gray-500 hover:text-gray-300 bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    {showLoginPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
 
-            <button
-              onClick={handleLogin}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 font-black text-sm text-gray-950 rounded-xl hover:from-emerald-400 hover:to-emerald-500 transition-all"
-            >
-              🔓 Unlock Portal
-            </button>
-          </div>
-        )}
+                {loginError && <p className="text-xs text-rose-500 font-bold mt-1 text-center">{loginError}</p>}
 
-        {/* ──────── VIEW: FORGOT PASSWORD ──────── */}
-        {view === 'forgot' && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-bold text-center text-gray-100 mb-2">Reset Password</h2>
-            <p className="text-xs text-gray-400 text-center leading-relaxed">
-              Enter registered email address and we'll transmit a password-reset code.
-            </p>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Email Address</label>
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                <input
-                  type="email"
-                  placeholder="your@email.com"
-                  value={forgotEmail}
-                  onChange={(e) => setForgotEmail(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                />
-              </div>
-            </div>
-
-            {forgotError && <p className="text-xs text-emerald-400 font-bold mt-2">{forgotError}</p>}
-
-            <button
-              onClick={handleResetRequest}
-              disabled={sendingReset}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 font-black text-sm text-gray-950 rounded-xl hover:from-emerald-400 hover:to-emerald-500 transition-all flex items-center justify-center gap-2"
-            >
-              {sendingReset ? <RefreshCw className="w-4 h-4 animate-spin" /> : '📨 Dispatch Code'}
-            </button>
-
-            <p onClick={() => setView('login')} className="text-xs hover:underline cursor-pointer text-center text-gray-500 pt-2">
-              ← Return to Login
-            </p>
-          </div>
-        )}
-
-        {/* ──────── VIEW: PASSWORD OTP VERIFY ──────── */}
-        {view === 'reset-otp' && (
-          <div className="space-y-4 text-center">
-            <h2 className="text-lg font-bold text-gray-100">Verify Reset Code</h2>
-            <p className="text-xs text-gray-400">
-              Paste code sent to <span className="text-emerald-400 font-bold">{forgotEmail}</span>
-            </p>
-
-            <div className="flex gap-2 justify-center py-4 reset-otp-inputs">
-              {resetOtpDigits.map((digit, idx) => (
-                <input
-                  key={idx}
-                  type="text"
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => handleOtpInput(e.target.value, idx, true)}
-                  onKeyDown={(e) => handleOtpKeydown(e, idx, true)}
-                  className="w-12 h-14 bg-gray-950 border border-gray-800 focus:border-emerald-500 rounded-xl text-center text-xl font-bold font-mono text-emerald-400 outline-none transition-all"
-                />
-              ))}
-            </div>
-
-            {forgotError && <p className="text-xs text-rose-500 mt-2 font-bold">{forgotError}</p>}
-
-            <button
-              onClick={verifyResetPassword}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 font-black text-sm text-gray-950 rounded-xl hover:from-emerald-400 hover:to-emerald-500 transition-all"
-            >
-              ✅ Verify Reset OTP
-            </button>
-          </div>
-        )}
-
-        {/* ──────── VIEW: SET NEW PASSWORD ──────── */}
-        {view === 'new-pwd' && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-bold text-center text-gray-100">Create New Password</h2>
-            
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5 flex justify-between">
-                <span>New Password</span>
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                <input
-                  type={showNewPwd ? 'text' : 'password'}
-                  placeholder="Enter new password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-11 py-3 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                />
+                {/* Vibrant Green Login Button */}
                 <button
-                  type="button"
-                  onClick={() => setShowNewPwd(!showNewPwd)}
-                  className="absolute right-3.5 top-3.5 text-gray-500 hover:text-gray-300"
+                  onClick={handleLogin}
+                  className="w-full py-3.5 bg-[#1D9E75] hover:bg-[#168260] font-extrabold text-sm text-black rounded-xl transition-all cursor-pointer shadow-lg shadow-[#1D9E75]/15 font-sans uppercase tracking-wider"
                 >
-                  {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  Login
                 </button>
-              </div>
-            </div>
 
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Confirm New Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
-                <input
-                  type={showNewPwd ? 'text' : 'password'}
-                  placeholder="Repeat new password"
-                  value={newPasswordConf}
-                  onChange={(e) => setNewPasswordConfirm(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-800 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none focus:border-emerald-500 transition-all font-semibold"
-                />
-              </div>
-            </div>
+                {/* Forgot Password Link */}
+                <div className="text-center py-1">
+                  <span onClick={() => {
+                    if (loginEmail) {
+                      setForgotEmail(loginEmail);
+                    }
+                    setView('forgot');
+                  }} className="text-gray-500 hover:text-white text-xs cursor-pointer transition-colors font-medium">
+                    Forgot Password?
+                  </span>
+                </div>
+              </motion.div>
+            )}
 
-            {newPwdError && <p className="text-xs text-emerald-400 font-bold mt-2">{newPwdError}</p>}
+            {/* ──────── VIEW: FORGOT PASSWORD ──────── */}
+            {view === 'forgot' && (
+              <motion.div
+                key="forgot"
+                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4"
+              >
+                <h2 className="text-base font-bold text-center text-gray-100">Reset Password</h2>
+                <p className="text-xs text-gray-400 text-center leading-relaxed max-w-xs mx-auto">
+                  Enter registered email address and we'll transmit a password-reset code.
+                </p>
 
-            <button
-              onClick={handleUpdatePassword}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-emerald-600 font-black text-sm text-gray-950 rounded-xl hover:from-emerald-400 hover:to-emerald-500 transition-all"
-            >
-              💾 Save New Password
-            </button>
-          </div>
-        )}
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
+                  <input
+                    type="email"
+                    placeholder="your email address"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    className="w-full bg-[#050709] border border-gray-800 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none focus:border-[#1D9E75] transition-all font-semibold lowercase"
+                  />
+                </div>
 
-      </div>
-    </div>
+                {forgotError && <p className="text-xs text-[#1D9E75] font-bold text-center mt-1">{forgotError}</p>}
+
+                <button
+                  onClick={handleResetRequest}
+                  disabled={sendingReset}
+                  className="w-full py-3 bg-[#1D9E75] hover:bg-[#168260] font-black text-sm text-black rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                >
+                  {sendingReset ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Dispatch Code'}
+                </button>
+
+                <p onClick={() => setView('login')} className="text-xs hover:underline cursor-pointer text-center text-gray-500 pt-1 font-semibold">
+                  ← Return to Login
+                </p>
+              </motion.div>
+            )}
+
+            {/* ──────── VIEW: PASSWORD OTP VERIFY ──────── */}
+            {view === 'reset-otp' && (
+              <motion.div
+                key="reset-otp"
+                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4 text-center"
+              >
+                <h2 className="text-base font-bold text-gray-100">Verify Reset Code</h2>
+                <p className="text-xs text-gray-400">
+                  Paste code sent to <span className="text-[#1D9E75] font-bold">{forgotEmail}</span>
+                </p>
+
+                <div className="flex gap-2 justify-center py-2 reset-otp-inputs">
+                  {resetOtpDigits.map((digit, idx) => (
+                    <input
+                      key={idx}
+                      type="text"
+                      maxLength={1}
+                      value={digit}
+                      onChange={(e) => handleOtpInput(e.target.value, idx, true)}
+                      onKeyDown={(e) => handleOtpKeydown(e, idx, true)}
+                      className="w-11 h-12 bg-[#050709] border border-gray-800 focus:border-[#1D9E75] rounded-xl text-center text-lg font-bold font-mono text-[#1D9E75] outline-none transition-all"
+                    />
+                  ))}
+                </div>
+
+                {forgotError && <p className="text-xs text-rose-500 font-bold mt-1">{forgotError}</p>}
+
+                <button
+                  onClick={verifyResetPassword}
+                  className="w-full py-3 bg-[#1D9E75] hover:bg-[#168260] font-black text-sm text-black rounded-xl transition-all cursor-pointer shadow-lg"
+                >
+                  Verify Reset OTP
+                </button>
+              </motion.div>
+            )}
+
+            {/* ──────── VIEW: SET NEW PASSWORD ──────── */}
+            {view === 'new-pwd' && (
+              <motion.div
+                key="new-pwd"
+                initial={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(12px)" }}
+                animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, scale: 1.04, y: -8, filter: "blur(12px)" }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4"
+              >
+                <h2 className="text-base font-bold text-center text-gray-100">Create New Password</h2>
+                
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
+                  <input
+                    type={showNewPwd ? 'text' : 'password'}
+                    placeholder="new password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full bg-[#050709] border border-gray-800 rounded-xl pl-11 pr-11 py-3 text-sm text-gray-100 outline-none focus:border-[#1D9E75] transition-all font-semibold lowercase"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPwd(!showNewPwd)}
+                    className="absolute right-3.5 top-3.5 text-gray-500 hover:text-gray-300 bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
+                  <input
+                    type={showNewPwd ? 'text' : 'password'}
+                    placeholder="confirm new password"
+                    value={newPasswordConf}
+                    onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                    className="w-full bg-[#050709] border border-gray-800 rounded-xl pl-11 pr-4 py-3 text-sm text-gray-100 outline-none focus:border-[#1D9E75] transition-all font-semibold lowercase"
+                  />
+                </div>
+
+                {newPwdError && <p className="text-xs text-[#1D9E75] font-bold text-center mt-1">{newPwdError}</p>}
+
+                <button
+                  onClick={handleUpdatePassword}
+                  className="w-full py-3 bg-[#1D9E75] hover:bg-[#168260] font-black text-sm text-black rounded-xl transition-all cursor-pointer shadow-lg"
+                >
+                  Save New Password
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }

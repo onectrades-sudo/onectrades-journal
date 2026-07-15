@@ -41,6 +41,8 @@
         "dailyProfitGoal": { "type": "number" },
         "dailyGoalPeriod": { "type": "string" },
         "dailyMaxLossLimitPercent": { "type": "number" },
+        "challengeDays": { "type": "object" },
+        "challengeStartDate": { "type": "string" },
         "updatedAt": { "type": "string" }
       }
     },
@@ -74,6 +76,21 @@
         "emailVerified": { "type": "boolean" }
       },
       "required": ["name", "email"]
+    },
+    "PDFDocument": {
+      "title": "PDFDocument",
+      "description": "A PDF document uploaded by admin for users to download and use",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileSize": { "type": "string" },
+        "url": { "type": "string" },
+        "uploadedBy": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "url"]
     }
   },
   "firestore": {
@@ -92,6 +109,10 @@
     "/access_requests/{requestId}": {
       "schema": "AccessRequest",
       "description": "Platform sign up and authentication requests"
+    },
+    "/pdfs/{pdfId}": {
+      "schema": "PDFDocument",
+      "description": "PDF documents uploaded by admin for users to download"
     }
   }
 }
